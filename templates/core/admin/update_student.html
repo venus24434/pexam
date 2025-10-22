@@ -1,0 +1,242 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Update Student - {{ student.name }} - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Update Student{% endblock %}
+{% block page_description %}{{ student.name }} ({{ student.student_id }}){% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Update Student Information
+                </h5>
+                <div>
+                    <a href="{% url 'core:student_detail' student.id %}" class="btn btn-info me-2">
+                        <i class="fas fa-eye me-2"></i>
+                        View Details
+                    </a>
+                    <a href="{% url 'core:students_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Back to Students
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <!-- Current Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Current Information</h6>
+                            <div class="alert alert-info">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <strong>Student ID:</strong><br>
+                                        <span class="badge bg-info">{{ student.student_id }}</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <strong>Current Class:</strong><br>
+                                        <span class="badge bg-primary">{{ student.current_class.name }}</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <strong>Status:</strong><br>
+                                        {% if student.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Personal Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" name="name" value="{{ student.name }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-control" name="email" value="{{ student.email|default:'' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" value="{{ student.phone|default:'' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" name="date_of_birth" value="{{ student.date_of_birth|date:'Y-m-d'|default:'' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" name="gender">
+                                    <option value="">Select Gender</option>
+                                    <option value="M" {% if student.gender == 'M' %}selected{% endif %}>Male</option>
+                                    <option value="F" {% if student.gender == 'F' %}selected{% endif %}>Female</option>
+                                    <option value="O" {% if student.gender == 'O' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Current Class</label>
+                                <select class="form-select" name="current_class">
+                                    {% for class in classes %}
+                                    <option value="{{ class.id }}" {% if class.id == student.current_class.id %}selected{% endif %}>
+                                        {{ class.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label">Address</label>
+                                <textarea class="form-control" name="address" rows="3">{{ student.address|default:'' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Academic Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Academic Summary</h6>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="card bg-info text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ student.subjects.count }}</h4>
+                                            <p class="mb-0">Subjects</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ student.examattempt_set.filter.is_completed=True.count }}</h4>
+                                            <p class="mb-0">Exams Taken</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-warning text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ student.payment_set.filter.is_paid=True.count }}</h4>
+                                            <p class="mb-0">Payments Made</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ student.created_at|timesince }}</h4>
+                                            <p class="mb-0">Enrolled</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Warning Notice -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-warning">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Important Notice
+                                </h6>
+                                <ul class="mb-0">
+                                    <li>Changing the student's class will affect their subject assignments</li>
+                                    <li>All exam results and payment records will be preserved</li>
+                                    <li>Email changes will affect login credentials if the student has an account</li>
+                                    <li>Student ID cannot be changed after creation</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save me-2"></i>
+                                    Update Student
+                                </button>
+                                <a href="{% url 'core:student_detail' student.id %}" class="btn btn-info">
+                                    <i class="fas fa-eye me-2"></i>
+                                    View Details
+                                </a>
+                                <a href="{% url 'core:assign_student_subject' student.id %}" class="btn btn-warning">
+                                    <i class="fas fa-plus me-2"></i>
+                                    Assign Subjects
+                                </a>
+                                <a href="{% url 'core:students_list' %}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>
+                                    Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const name = document.querySelector('[name="name"]').value.trim();
+    const email = document.querySelector('[name="email"]').value.trim();
+    
+    if (!name) {
+        e.preventDefault();
+        alert('Student name is required');
+        return false;
+    }
+    
+    if (email && !isValidEmail(email)) {
+        e.preventDefault();
+        alert('Please enter a valid email address');
+        return false;
+    }
+});
+
+function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+}
+
+// Auto-format phone number
+document.querySelector('[name="phone"]').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length > 11) {
+        value = value.slice(0, 11);
+    }
+    e.target.value = value;
+});
+</script>
+{% endblock %}

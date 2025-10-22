@@ -1,0 +1,201 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Delete Subject - {{ subject.name }} - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Delete Subject{% endblock %}
+{% block page_description %}Confirm deletion of {{ subject.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Subject Deletion
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-warning me-2"></i>
+                        Warning: This action cannot be undone!
+                    </h6>
+                    <p class="mb-0">
+                        You are about to permanently delete this subject and all associated data including:
+                    </p>
+                    <ul class="mt-2 mb-0">
+                        <li>All exams, tests, and quizzes for this subject</li>
+                        <li>All student results and attempts</li>
+                        <li>Student enrollment records for this subject</li>
+                        <li>All subject statistics and analytics</li>
+                    </ul>
+                </div>
+
+                <!-- Subject Details -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Subject Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Name:</strong></td>
+                                <td>{{ subject.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Code:</strong></td>
+                                <td><span class="badge bg-info">{{ subject.code }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ subject.class_offering.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    {% if subject.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>{{ subject.created_at|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Impact Assessment</h6>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="card bg-warning text-dark">
+                                    <div class="card-body text-center">
+                                        <h4>{{ affected_students.count }}</h4>
+                                        <p class="mb-0">Students</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ subject.exam_set.count }}</h4>
+                                        <p class="mb-0">Exams</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ subject.test_set.count }}</h4>
+                                        <p class="mb-0">Tests</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ subject.quiz_set.count }}</h4>
+                                        <p class="mb-0">Quizzes</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Affected Students -->
+                {% if affected_students %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Affected Students ({{ affected_students.count }})</h6>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-info-circle me-2"></i>
+                            These students will be removed from this subject and will receive a detailed report after deletion.
+                        </div>
+                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-hover table-sm">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Student ID</th>
+                                        <th>Name</th>
+                                        <th>Current Class</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in affected_students %}
+                                    <tr>
+                                        <td><span class="badge bg-secondary">{{ student.student_id }}</span></td>
+                                        <td>{{ student.name }}</td>
+                                        <td><span class="badge bg-primary">{{ student.current_class.name }}</span></td>
+                                        <td>
+                                            {% if student.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Confirmation Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                            <label class="form-check-label" for="confirmDelete">
+                                I understand that this action is permanent and cannot be undone
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="confirmReport" required>
+                            <label class="form-check-label" for="confirmReport">
+                                I understand that affected students will be shown in a detailed report
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger" id="deleteBtn" disabled>
+                            <i class="fas fa-trash me-2"></i>
+                            Yes, Delete Subject
+                        </button>
+                        <a href="{% url 'core:subject_detail' subject.id %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>
+                            Cancel
+                        </a>
+                        <a href="{% url 'core:subjects_list' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Back to Subjects
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateDeleteButton() {
+    const confirmDelete = document.getElementById('confirmDelete').checked;
+    const confirmReport = document.getElementById('confirmReport').checked;
+    document.getElementById('deleteBtn').disabled = !(confirmDelete && confirmReport);
+}
+
+document.getElementById('confirmDelete').addEventListener('change', updateDeleteButton);
+document.getElementById('confirmReport').addEventListener('change', updateDeleteButton);
+</script>
+{% endblock %}

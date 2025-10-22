@@ -1,0 +1,233 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Subject Deletion Report - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Subject Deletion Report{% endblock %}
+{% block page_description %}Affected students from deleted subject{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Subject Successfully Deleted
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Deletion Completed
+                    </h6>
+                    <p class="mb-0">
+                        The subject <strong>"{{ report_data.subject_name }}"</strong> ({{ report_data.subject_code }}) 
+                        has been successfully deleted on {{ report_data.deleted_at|date:"d/m/Y H:i" }}.
+                    </p>
+                </div>
+
+                <!-- Deletion Summary -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Deletion Summary</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ report_data.affected_students|length }}</h4>
+                                        <p class="mb-0">Affected Students</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ report_data.subject_code }}</h4>
+                                        <p class="mb-0">Subject Code</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h4><i class="fas fa-check"></i></h4>
+                                        <p class="mb-0">Deletion Status</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Affected Students List -->
+                {% if report_data.affected_students %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Affected Students List</h6>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Important:</strong> These students were enrolled in the deleted subject. 
+                            You may need to reassign them to appropriate subjects for the current academic session.
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="affectedStudentsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Student ID</th>
+                                        <th>Student Name</th>
+                                        <th>Actions Needed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in report_data.affected_students %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td><span class="badge bg-secondary">{{ student.student_id }}</span></td>
+                                        <td>{{ student.name }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="viewStudent({{ student.id }})" title="View Student">
+                                                    <i class="fas fa-eye"></i> View
+                                                </button>
+                                                <button class="btn btn-outline-success" onclick="assignSubjects({{ student.id }})" title="Assign Subjects">
+                                                    <i class="fas fa-plus"></i> Assign
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle fa-3x mb-3"></i>
+                            <h5>No Students Were Affected</h5>
+                            <p class="mb-0">The deleted subject had no enrolled students.</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Export Options -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Export Options</h6>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success" onclick="exportToCSV()">
+                                <i class="fas fa-file-csv me-2"></i>
+                                Export to CSV
+                            </button>
+                            <button class="btn btn-info" onclick="exportToPDF()">
+                                <i class="fas fa-file-pdf me-2"></i>
+                                Export to PDF
+                            </button>
+                            <button class="btn btn-warning" onclick="printReport()">
+                                <i class="fas fa-print me-2"></i>
+                                Print Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Next Steps -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Recommended Next Steps</h6>
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-tasks me-2"></i>
+                                Action Items
+                            </h6>
+                            <ol class="mb-0">
+                                <li><strong>Review affected students:</strong> Check if they need to be assigned to alternative subjects</li>
+                                <li><strong>Update academic records:</strong> Ensure student transcripts reflect the subject removal</li>
+                                <li><strong>Notify stakeholders:</strong> Inform teachers and parents about the subject deletion</li>
+                                <li><strong>Archive data:</strong> Export this report for record-keeping purposes</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'core:subjects_list' %}" class="btn btn-primary">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Back to Subjects
+                            </a>
+                            <a href="{% url 'core:admin_dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-home me-2"></i>
+                                Dashboard
+                            </a>
+                            <button class="btn btn-success" onclick="exportToCSV()">
+                                <i class="fas fa-download me-2"></i>
+                                Download Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewStudent(studentId) {
+    window.location.href = `/students/${studentId}/`;
+}
+
+function assignSubjects(studentId) {
+    window.location.href = `/students/${studentId}/assign-subjects/`;
+}
+
+function exportToCSV() {
+    const data = [
+        ['Student ID', 'Student Name', 'Subject Removed', 'Subject Code', 'Deletion Date'],
+        {% for student in report_data.affected_students %}
+        ['{{ student.student_id }}', '{{ student.name }}', '{{ report_data.subject_name }}', '{{ report_data.subject_code }}', '{{ report_data.deleted_at|date:"d/m/Y H:i" }}'],
+        {% endfor %}
+    ];
+    
+    const csvContent = data.map(row => row.map(field => `"${field}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `subject_deletion_report_{{ report_data.subject_code }}_{{ report_data.deleted_at|date:"Y-m-d" }}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function exportToPDF() {
+    window.print();
+}
+
+function printReport() {
+    window.print();
+}
+</script>
+
+<style>
+@media print {
+    .btn, .card-header, .alert-warning {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}

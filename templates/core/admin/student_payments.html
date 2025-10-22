@@ -1,0 +1,356 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}{{ student.name }} - Payment Details - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Student Payment Details{% endblock %}
+{% block page_description %}{{ student.name }} ({{ student.student_id }}) - Payment Management{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Session and Term Selection -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Session & Term Selection
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="session" class="form-label">Academic Session</label>
+                        <select name="session" id="session" class="form-select" onchange="this.form.submit()">
+                            <option value="">Select Session</option>
+                            {% for session in sessions %}
+                            <option value="{{ session.id }}" {% if selected_session and selected_session.id == session.id %}selected{% endif %}>
+                                {{ session.name }}
+                                {% if session.is_current %} (Current){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="term" class="form-label">Term</label>
+                        <select name="term" id="term" class="form-select" onchange="this.form.submit()">
+                            <option value="">Select Term</option>
+                            {% for term in terms %}
+                            <option value="{{ term.id }}" {% if selected_term and selected_term.id == term.id %}selected{% endif %}>
+                                {{ term.get_name_display }}
+                                {% if term.is_current %} (Current){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-filter me-2"></i>
+                            Filter
+                        </button>
+                        <a href="{% url 'core:finance_dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Back to Finance
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Student Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-user me-2"></i>
+                    Student Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Name:</strong></td>
+                                <td>{{ student.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Student ID:</strong></td>
+                                <td>{{ student.student_id }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ student.current_class.name }}</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Session:</strong></td>
+                                <td>
+                                    {% if selected_session %}
+                                    <span class="badge bg-info">{{ selected_session.name }}</span>
+                                    {% else %}
+                                    <span class="text-muted">No session selected</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Term:</strong></td>
+                                <td>
+                                    {% if selected_term %}
+                                    <span class="badge bg-info">{{ selected_term.get_name_display }}</span>
+                                    {% else %}
+                                    <span class="text-muted">No term selected</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Payment Status:</strong></td>
+                                <td>
+                                    {% if payment_status == 'paid' %}
+                                    <span class="badge bg-success">Fully Paid</span>
+                                    {% elif payment_status == 'partial' %}
+                                    <span class="badge bg-warning">Partially Paid</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Payment Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4>₦{{ total_expected|floatformat:2 }}</h4>
+                                <p class="mb-0">Total Expected</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4>₦{{ total_paid|floatformat:2 }}</h4>
+                                <p class="mb-0">Total Paid</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-{% if balance > 0 %}danger{% else %}success{% endif %} text-white">
+                            <div class="card-body text-center">
+                                <h4>₦{{ balance|floatformat:2 }}</h4>
+                                <p class="mb-0">Balance</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                          {% if total_expected > 0 %}
+    {% widthratio total_paid total_expected 100 as percent %}
+    <h4>{{ percent|floatformat:1 }}%</h4>
+{% else %}
+    <h4>0.0%</h4>
+{% endif %}
+                                <p class="mb-0">Payment Progress</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fee Details -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-money-bill-wave me-2"></i>
+                    Fee Details
+                </h5>
+                <div>
+                    <button class="btn btn-success btn-sm" onclick="markAllPaid()">
+                        <i class="fas fa-check-double me-2"></i>
+                        Mark All Paid
+                    </button>
+                    <button class="btn btn-warning btn-sm" onclick="markAllUnpaid()">
+                        <i class="fas fa-times me-2"></i>
+                        Mark All Unpaid
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if selected_session and selected_term %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fee Name</th>
+                                <th>Expected Amount</th>
+                                <th>Paid Amount</th>
+                                <th>Balance</th>
+                                <th>Payment Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fee_payment in fee_payments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ fee_payment.fee.name }}</strong>
+                                </td>
+                                <td>₦{{ fee_payment.expected|floatformat:2 }}</td>
+                                <td>
+                                    <input type="number" 
+                                           class="form-control form-control-sm" 
+                                           value="{{ fee_payment.paid|floatformat:2 }}"
+                                           id="amount_{{ fee_payment.fee.id }}"
+                                           step="0.01"
+                                           min="0"
+                                           max="{{ fee_payment.expected }}">
+                                </td>
+                                <td>
+                                    <span class="{% if fee_payment.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        ₦{{ fee_payment.balance|floatformat:2 }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if fee_payment.payment_date %}
+                                    {{ fee_payment.payment_date|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                    <span class="text-muted">Not paid</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if fee_payment.is_paid %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-success btn-sm" 
+                                                onclick="updatePaymentStatus({{ fee_payment.fee.id }}, true)"
+                                                {% if fee_payment.is_paid %}disabled{% endif %}>
+                                            <i class="fas fa-check"></i>
+                                            Paid
+                                        </button>
+                                        <button class="btn btn-danger btn-sm" 
+                                                onclick="updatePaymentStatus({{ fee_payment.fee.id }}, false)"
+                                                {% if not fee_payment.is_paid %}disabled{% endif %}>
+                                            <i class="fas fa-times"></i>
+                                            Unpaid
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Please select both a session and term to view fee details.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updatePaymentStatus(feeId, isPaid) {
+    const amountInput = document.getElementById(`amount_${feeId}`);
+    const amount = amountInput.value;
+    
+    if (!amount || amount <= 0) {
+        alert('Please enter a valid payment amount');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('fee_id', feeId);
+    formData.append('session_id', '{{ selected_session.id }}');
+    formData.append('term_id', '{{ selected_term.id }}');
+    formData.append('is_paid', isPaid);
+    formData.append('amount_paid', amount);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch(`/finance/payments/{{ student.id }}/update/`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating payment status');
+    });
+}
+
+function markAllPaid() {
+    if (confirm('Are you sure you want to mark all fees as paid for this student?')) {
+        const feeIds = [{% for fee_payment in fee_payments %}{{ fee_payment.fee.id }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        
+        feeIds.forEach(feeId => {
+            const amountInput = document.getElementById(`amount_${feeId}`);
+            if (amountInput) {
+                updatePaymentStatus(feeId, true);
+            }
+        });
+    }
+}
+
+function markAllUnpaid() {
+    if (confirm('Are you sure you want to mark all fees as unpaid for this student?')) {
+        const feeIds = [{% for fee_payment in fee_payments %}{{ fee_payment.fee.id }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        
+        feeIds.forEach(feeId => {
+            updatePaymentStatus(feeId, false);
+        });
+    }
+}
+
+// Update balance when amount changes
+document.addEventListener('DOMContentLoaded', function() {
+    const amountInputs = document.querySelectorAll('input[id^="amount_"]');
+    amountInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            const feeId = this.id.replace('amount_', '');
+            const row = this.closest('tr');
+            const expectedCell = row.cells[1];
+            const balanceCell = row.cells[3];
+            
+            const expected = parseFloat(expectedCell.textContent.replace('₦', '').replace(',', ''));
+            const paid = parseFloat(this.value) || 0;
+            const balance = expected - paid;
+            
+            balanceCell.innerHTML = `<span class="${balance > 0 ? 'text-danger' : 'text-success'}">₦${balance.toFixed(2)}</span>`;
+        });
+    });
+});
+</script>
+{% endblock %}

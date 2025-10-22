@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Portal - {{ config.school_name }}{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg navbar-light">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'core:student_portal' %}">
+            <i class="fas fa-graduation-cap me-2"></i>{{ config.school_name }}
+        </a>
+        <div class="navbar-nav ms-auto">
+            <span class="navbar-text">
+                <i class="fas fa-desktop me-1"></i>
+                CBT Portal
+            </span>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="text-center py-5" style="background: linear-gradient(135deg, var(--primary-purple), var(--secondary-purple)); border-radius: 1rem; color: white;">
+                <h1 class="display-4 fw-bold mb-3">
+                    <i class="fas fa-laptop-code me-3"></i>
+                    Welcome to CBT Portal
+                </h1>
+                <p class="lead mb-4">{{ config.school_name }} - Computer Based Testing System</p>
+                <p class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Select an available assessment below to begin
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Assessments -->
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-list-alt me-2 text-primary"></i>
+                Available Assessments
+            </h2>
+        </div>
+    </div>
+
+    <!-- Exams Section -->
+    {% if available_exams %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h4 class="mb-3 text-primary">
+                <i class="fas fa-file-alt me-2"></i>
+                Examinations
+            </h4>
+        </div>
+        {% for exam in available_exams %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 exam-card" style="cursor: pointer;" onclick="window.location.href='{% url 'core:exam_login' exam.id %}'">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i>
+                        {{ exam.name }}
+                    </h5>
+                    <span class="badge bg-light text-dark">{{ exam.exam_type|title }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Subject:</small>
+                            <p class="mb-0 fw-semibold">{{ exam.subject.name }}</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Class:</small>
+                            <p class="mb-0 fw-semibold">{{ exam.class_level.name }}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Duration:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ exam.duration_minutes }} mins
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Year:</small>
+                            <p class="mb-0 fw-semibold">{{ exam.year }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <small class="text-muted">Questions:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-question-circle me-1"></i>
+                                {{ exam.total_questions_needed }} questions
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-grid">
+                        <button class="btn btn-primary">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            Start Exam
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Tests Section -->
+    {% if available_tests %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h4 class="mb-3 text-success">
+                <i class="fas fa-clipboard-check me-2"></i>
+                Tests
+            </h4>
+        </div>
+        {% for test in available_tests %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 test-card" style="cursor: pointer;" onclick="window.location.href='{% url 'core:test_login' test.id %}'">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clipboard-check me-2"></i>
+                        {{ test.name }}
+                    </h5>
+                    <span class="badge bg-light text-dark">Test</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Subject:</small>
+                            <p class="mb-0 fw-semibold">{{ test.subject.name }}</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Class:</small>
+                            <p class="mb-0 fw-semibold">{{ test.class_level.name }}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Duration:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ test.duration_minutes }} mins
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Year:</small>
+                            <p class="mb-0 fw-semibold">{{ test.year }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <small class="text-muted">Questions:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-question-circle me-1"></i>
+                                {{ test.total_questions_needed }} questions
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-grid">
+                        <button class="btn btn-success">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            Start Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Quizzes Section -->
+    {% if available_quizzes %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h4 class="mb-3 text-warning">
+                <i class="fas fa-question me-2"></i>
+                Quizzes
+            </h4>
+        </div>
+        {% for quiz in available_quizzes %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 quiz-card" style="cursor: pointer;" onclick="window.location.href='{% url 'core:quiz_login' quiz.id %}'">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-question me-2"></i>
+                        {{ quiz.name }}
+                    </h5>
+                    <span class="badge bg-light text-dark">Quiz</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Subject:</small>
+                            <p class="mb-0 fw-semibold">{{ quiz.subject.name }}</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Class:</small>
+                            <p class="mb-0 fw-semibold">{{ quiz.class_level.name }}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Duration:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ quiz.duration_minutes }} mins
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Year:</small>
+                            <p class="mb-0 fw-semibold">{{ quiz.year }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <small class="text-muted">Questions:</small>
+                            <p class="mb-0 fw-semibold">
+                                <i class="fas fa-question-circle me-1"></i>
+                                {{ quiz.total_questions_needed }} questions
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-grid">
+                        <button class="btn btn-warning">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            Start Quiz
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- No Assessments Available -->
+    {% if not available_exams and not available_tests and not available_quizzes %}
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-calendar-times" style="font-size: 4rem; color: var(--text-light);"></i>
+                </div>
+                <h3 class="text-muted mb-3">No Assessments Available</h3>
+                <p class="text-muted mb-4">
+                    There are currently no active examinations, tests, or quizzes available.
+                    <br>Please check back later or contact your administrator.
+                </p>
+                <button class="btn btn-outline-primary" onclick="window.location.reload()">
+                    <i class="fas fa-refresh me-2"></i>
+                    Refresh Page
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Instructions -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Instructions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Before Starting:</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Ensure stable internet connection
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Have your 10-digit candidate number ready
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Remember your password
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Use a desktop or laptop computer
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">During Assessment:</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-clock text-warning me-2"></i>
+                                    Watch the timer carefully
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-save text-info me-2"></i>
+                                    Answers are saved automatically
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-flag text-danger me-2"></i>
+                                    Mark questions for review if needed
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-paper-plane text-success me-2"></i>
+                                    Submit before time runs out
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Display Messages -->
+{% if messages %}
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .exam-card:hover {
+        border-color: var(--primary-purple);
+        box-shadow: 0 8px 25px rgba(111, 66, 193, 0.15);
+    }
+    
+    .test-card:hover {
+        border-color: var(--success-color);
+        box-shadow: 0 8px 25px rgba(72, 187, 120, 0.15);
+    }
+    
+    .quiz-card:hover {
+        border-color: var(--warning-color);
+        box-shadow: 0 8px 25px rgba(237, 137, 54, 0.15);
+    }
+    
+    .card-header h5 {
+        font-size: 1.1rem;
+    }
+    
+    .card-body small {
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .card-body p {
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh page every 30 seconds to check for new assessments
+    setInterval(function() {
+        // Only refresh if no modal is open
+        if (!document.querySelector('.modal.show')) {
+            window.location.reload();
+        }
+    }, 30000);
+    
+    // Add click animation to cards
+    document.querySelectorAll('.card[style*="cursor: pointer"]').forEach(card => {
+        card.addEventListener('click', function() {
+            this.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+    });
+</script>
+{% endblock %}

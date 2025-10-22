@@ -1,0 +1,332 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Admin Dashboard - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_description %}Welcome to {{ config.school_name }} Management System{% endblock %}
+
+{% block admin_content %}
+<!-- Session Management Card -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-warning mb-1">
+                            <i class="fas fa-calendar-alt me-2"></i>
+                            Session Management
+                        </h5>
+                        <p class="card-text mb-0">
+                            <strong>Next Session Date:</strong> {{ config.current_session_date|date:"d/m/Y" }}
+                        </p>
+                    </div>
+                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#sessionModal">
+                        <i class="fas fa-edit me-2"></i>
+                        Edit & Update
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Action Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                            <i class="fas fa-user-plus me-2"></i>
+                            Create Student
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+                            <i class="fas fa-book-plus me-2"></i>
+                            Create Subject
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-info w-100" data-bs-toggle="modal" data-bs-target="#assignSubjectModal">
+                            <i class="fas fa-link me-2"></i>
+                            Assign Student to Subject
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-warning w-100" data-bs-toggle="modal" data-bs-target="#addExamModal">
+                            <i class="fas fa-file-plus me-2"></i>
+                            Create New Exam
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Dashboard -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Analytics Dashboard
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <!-- Top 3 Most Active Classes -->
+                    <div class="col-lg-4">
+                        <div class="card bg-primary text-white h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-trophy me-2"></i>
+                                    Top 3 Most Active Classes
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.most_active_classes %}
+                                    {% for class_data in analytics.most_active_classes %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ class_data.name }}</span>
+                                        <span class="badge bg-light text-dark">{{ class_data.activity_count }}</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nothing to show. Multiple classes are having the same performance evaluation. It seems all classes are equally active.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Active Subjects -->
+                    <div class="col-lg-4">
+                        <div class="card bg-success text-white h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-book me-2"></i>
+                                    Top 3 Active Subjects
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.most_active_subjects %}
+                                    {% for subject_data in analytics.most_active_subjects %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ subject_data.name }}</span>
+                                        <span class="badge bg-light text-dark">{{ subject_data.activity_count }}</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nothing to show. All subjects have equal activity levels.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 Most Failed Subjects -->
+                    <div class="col-lg-4">
+                        <div class="card bg-danger text-white h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Top 5 Most Failed Subjects
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.most_failed_subjects %}
+                                    {% for subject_data in analytics.most_failed_subjects %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ subject_data.name }}</span>
+                                        <span class="badge bg-light text-dark">{{ subject_data.fail_rate }}%</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-smile me-2"></i>
+                                        Great! No significant failure patterns detected.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 Most Passed Subjects -->
+                    <div class="col-lg-4">
+                        <div class="card bg-info text-white h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Top 5 Most Passed Subjects
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.most_passed_subjects %}
+                                    {% for subject_data in analytics.most_passed_subjects %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ subject_data.name }}</span>
+                                        <span class="badge bg-light text-dark">{{ subject_data.pass_rate }}%</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        No data available yet.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Most Performing Classes -->
+                    <div class="col-lg-4">
+                        <div class="card bg-warning text-dark h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-star me-2"></i>
+                                    Top 3 Most Performing Classes
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.most_performing_classes %}
+                                    {% for class_data in analytics.most_performing_classes %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ class_data.name }}</span>
+                                        <span class="badge bg-dark text-light">{{ class_data.performance_rate }}%</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nothing to show. Multiple classes are having the same performance evaluation.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Least Performing Classes -->
+                    <div class="col-lg-4">
+                        <div class="card bg-secondary text-white h-100">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-arrow-down me-2"></i>
+                                    Top 3 Least Performing Classes
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                {% if analytics.least_performing_classes %}
+                                    {% for class_data in analytics.least_performing_classes %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>{{ class_data.name }}</span>
+                                        <span class="badge bg-light text-dark">{{ class_data.performance_rate }}%</span>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="mb-0 text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nothing to show. All classes are performing equally well.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Session Update Modal -->
+<div class="modal fade" id="sessionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Session Date</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:update_configuration' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="sessionDate" class="form-label">Next Session Date</label>
+                        <input type="date" class="form-control" id="sessionDate" name="current_session_date" 
+                               value="{{ config.current_session_date|date:'Y-m-d' }}" required>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Warning:</strong> When this date passes, all students will be automatically promoted to the next class level.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Update Session Date</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Action Modals -->
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:add_student' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="studentName" class="form-label">Student Name</label>
+                        <input type="text" class="form-control" id="studentName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dateAdmitted" class="form-label">Date Admitted</label>
+                        <input type="date" class="form-control" id="dateAdmitted" name="date_admitted" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="classAdmittedTo" class="form-label">Class Admitted To</label>
+                        <select class="form-select" id="classAdmittedTo" name="class_admitted_to" required>
+                            <option value="">Select Class</option>
+                            {% for class in classes %}
+                            <option value="{{ class.id }}">{{ class.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="currentClass" class="form-label">Current Class</label>
+                        <select class="form-select" id="currentClass" name="current_class" required>
+                            <option value="">Select Class</option>
+                            {% for class in classes %}
+                            <option value="{{ class.id }}">{{ class.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

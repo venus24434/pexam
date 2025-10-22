@@ -1,0 +1,198 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Finance Dashboard - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Finance Management{% endblock %}
+{% block page_description %}Manage school fees and student payments{% endblock %}
+
+{% block admin_content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Total Fees</h5>
+                        <h2 class="mb-0">{{ config.currency_symbol }}{{ stats.total_fees|floatformat:2 }}</h2>
+                    </div>
+                    <i class="fas fa-money-bill fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Paid Students</h5>
+                        <h2 class="mb-0">{{ stats.paid_students }}</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Unpaid Students</h5>
+                        <h2 class="mb-0">{{ stats.unpaid_students }}</h2>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Collection Rate</h5>
+                        <h2 class="mb-0">{{ stats.collection_rate }}%</h2>
+                    </div>
+                    <i class="fas fa-chart-pie fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Payments List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>
+                        Student Payment Status
+                    </h5>
+                    <div class="d-flex gap-2">
+                        <select class="form-select" id="classFilter" style="width: 150px;">
+                            <option value="">All Classes</option>
+                            {% for class in classes %}
+                            <option value="{{ class.name }}">{{ class.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <select class="form-select" id="statusFilter" style="width: 150px;">
+                            <option value="">All Status</option>
+                            <option value="paid">Paid</option>
+                            <option value="unpaid">Unpaid</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="paymentsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student</th>
+                                <th>ID</th>
+                                <th>Class</th>
+                                <th>Fee Status</th>
+                                <th>Amount Due</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-white fw-bold">{{ student.name|first }}</span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ student.name }}</h6>
+                                            <small class="text-muted">{{ student.current_class.name }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><code>{{ student.student_id }}</code></td>
+                                <td><span class="badge bg-info">{{ student.current_class.name }}</span></td>
+                                <td>
+                                    {% if student.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ config.currency_symbol }}{{ student.total_fees|floatformat:2 }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="viewPaymentDetails('{{ student.id }}')" 
+                                                title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="updatePaymentStatus('{{ student.id }}')" 
+                                                title="Update Payment">
+                                            <i class="fas fa-money-bill"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No students found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewPaymentDetails(studentId) {
+    // Implementation for viewing payment details
+    window.location.href = `{% url 'core:student_payments' 0 %}`.replace('0', studentId);
+}
+
+function updatePaymentStatus(studentId) {
+    // Implementation for updating payment status
+    const modal = new bootstrap.Modal(document.createElement('div'));
+    // Show payment update modal
+}
+
+// Filter functionality
+document.getElementById('classFilter').addEventListener('change', filterTable);
+document.getElementById('statusFilter').addEventListener('change', filterTable);
+
+function filterTable() {
+    const classFilter = document.getElementById('classFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    const rows = document.querySelectorAll('#paymentsTable tbody tr');
+    
+    rows.forEach(row => {
+        const classCell = row.cells[2].textContent.trim();
+        const statusCell = row.cells[3].textContent.toLowerCase().trim();
+        
+        let showRow = true;
+        
+        if (classFilter && !classCell.includes(classFilter)) {
+            showRow = false;
+        }
+        
+        if (statusFilter && !statusCell.includes(statusFilter)) {
+            showRow = false;
+        }
+        
+        row.style.display = showRow ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-2 col-md-3 p-0">
+            <div class="sidebar">
+                <div class="p-4 text-center border-bottom border-light border-opacity-25">
+                    <h5 class="text-white mb-0">
+                        <i class="fas fa-user-shield me-2"></i>
+                        Admin Panel
+                    </h5>
+                </div>
+                
+                <nav class="nav flex-column">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'core:admin_dashboard' %}">
+                        <i class="fas fa-home"></i>
+                        HOME
+                    </a>
+                    <a class="nav-link {% if 'students' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:students_list' %}">
+                        <i class="fas fa-user-graduate"></i>
+                        STUDENTS
+                    </a>
+                    <a class="nav-link {% if 'classes' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:classes_list' %}">
+                        <i class="fas fa-chalkboard"></i>
+                        CLASSES
+                    </a>
+                    <a class="nav-link {% if 'subjects' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:subjects_list' %}">
+                        <i class="fas fa-book"></i>
+                        SUBJECTS
+                    </a>
+                    <a class="nav-link {% if 'exams' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:exams_list' %}">
+                        <i class="fas fa-file-alt"></i>
+                        EXAMS
+                    </a>
+                    <a class="nav-link {% if 'tests' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:tests_list' %}">
+                        <i class="fas fa-clipboard-check"></i>
+                        TESTS
+                    </a>
+                    <a class="nav-link {% if 'quizzes' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:quizzes_list' %}">
+                        <i class="fas fa-question"></i>
+                        QUIZ
+                    </a>
+                    <a class="nav-link {% if 'finance' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:finance_dashboard' %}">
+                        <i class="fas fa-money-bill-wave"></i>
+                        FINANCE
+                    </a>
+                    <a class="nav-link {% if 'results' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:results_dashboard' %}">
+                        <i class="fas fa-chart-bar"></i>
+                        RESULTS
+                    </a>
+                    <a class="nav-link {% if 'configurations' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:configurations' %}">
+                        <i class="fas fa-cog"></i>
+                        CONFIGURATIONS
+                    </a>
+                    <a class="nav-link {% if 'settings' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:settings_dashboard' %}">
+                        <i class="fas fa-sliders-h"></i>
+                        SETTINGS
+                    </a>
+                    <a class="nav-link {% if 'start' in request.resolver_match.url_name or 'exam_control' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'core:exam_control' %}">
+                        <i class="fas fa-play-circle"></i>
+                        START
+                    </a>
+                </nav>
+                
+                <div class="mt-auto p-3 border-top border-light border-opacity-25">
+                    <a href="{% url 'admin:logout' %}" class="btn btn-outline-light btn-sm w-100">
+                        <i class="fas fa-sign-out-alt me-2"></i>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-10 col-md-9">
+            <div class="main-content">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="h3 mb-1">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <p class="text-muted mb-0">{% block page_description %}Welcome to EduManageNG Management System{% endblock %}</p>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-outline-primary d-md-none me-2 sidebar-toggle" onclick="toggleSidebar()">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user me-2"></i>
+                                {{ user.get_full_name|default:user.username }}
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'admin:index' %}">
+                                    <i class="fas fa-cog me-2"></i>Django Admin
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'admin:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Page Content -->
+                {% block admin_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 768px) {
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -250px;
+            width: 250px;
+            height: 100vh;
+            z-index: 1050;
+            transition: left 0.3s ease;
+        }
+        
+        .sidebar.show {
+            left: 0;
+        }
+        
+        .main-content {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}

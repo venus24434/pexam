@@ -1,0 +1,187 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}{% if student.is_active %}Deactivate{% else %}Activate{% endif %} Student - {{ student.name }} - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}{% if student.is_active %}Deactivate{% else %}Activate{% endif %} Student{% endblock %}
+{% block page_description %}{{ student.name }} ({{ student.student_id }}){% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-{% if student.is_active %}warning{% else %}success{% endif %}">
+            <div class="card-header bg-{% if student.is_active %}warning{% else %}success{% endif %} text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-{% if student.is_active %}user-slash{% else %}user-check{% endif %} me-2"></i>
+                    {% if student.is_active %}Deactivate{% else %}Activate{% endif %} Student Account
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if student.is_active %}
+                <div class="alert alert-warning">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Deactivation Notice
+                    </h6>
+                    <p class="mb-0">
+                        Deactivating this student will prevent them from:
+                    </p>
+                    <ul class="mt-2 mb-0">
+                        <li>Logging into the student portal</li>
+                        <li>Taking new exams or tests</li>
+                        <li>Accessing their academic records</li>
+                        <li>Appearing in active student lists</li>
+                    </ul>
+                </div>
+                {% else %}
+                <div class="alert alert-success">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Activation Notice
+                    </h6>
+                    <p class="mb-0">
+                        Activating this student will restore their access to:
+                    </p>
+                    <ul class="mt-2 mb-0">
+                        <li>Student portal login</li>
+                        <li>Taking exams and tests</li>
+                        <li>Accessing their academic records</li>
+                        <li>Appearing in active student lists</li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Student Details -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Student Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Name:</strong></td>
+                                <td>{{ student.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Student ID:</strong></td>
+                                <td><span class="badge bg-info">{{ student.student_id }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ student.current_class.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>{{ student.email|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Current Status:</strong></td>
+                                <td>
+                                    {% if student.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Academic Summary</h6>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ student.subjects.count }}</h4>
+                                        <p class="mb-0">Subjects</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ student.examattempt_set.filter.is_completed=True.count }}</h4>
+                                        <p class="mb-0">Exams</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ student.payment_set.count }}</h4>
+                                        <p class="mb-0">Payments</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ student.created_at|timesince }}</h4>
+                                        <p class="mb-0">Enrolled</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Preservation Notice -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Data Preservation
+                            </h6>
+                            <p class="mb-0">
+                                {% if student.is_active %}
+                                All student data including exam results, payment records, and subject enrollments will be preserved during deactivation.
+                                The student can be reactivated at any time to restore full access.
+                                {% else %}
+                                All student data has been preserved during the inactive period. 
+                                Reactivating will restore full access to all previous records and functionality.
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confirmation Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="{% if student.is_active %}deactivate{% else %}activate{% endif %}">
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="confirmAction" required>
+                            <label class="form-check-label" for="confirmAction">
+                                I understand the consequences of {% if student.is_active %}deactivating{% else %}activating{% endif %} this student account
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-{% if student.is_active %}warning{% else %}success{% endif %}" id="actionBtn" disabled>
+                            <i class="fas fa-{% if student.is_active %}user-slash{% else %}user-check{% endif %} me-2"></i>
+                            {% if student.is_active %}Deactivate Student{% else %}Activate Student{% endif %}
+                        </button>
+                        <a href="{% url 'core:student_detail' student.id %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>
+                            Cancel
+                        </a>
+                        <a href="{% url 'core:students_list' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Back to Students
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('confirmAction').addEventListener('change', function() {
+    document.getElementById('actionBtn').disabled = !this.checked;
+});
+</script>
+{% endblock %}

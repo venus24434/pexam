@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Login - {{ assessment.name }}{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg navbar-light">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'core:student_portal' %}">
+            <i class="fas fa-arrow-left me-2"></i>Back to Portal
+        </a>
+        <div class="navbar-nav ms-auto">
+            <span class="navbar-text">
+                <i class="fas fa-sign-in-alt me-1"></i>
+                Student Login
+            </span>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-6">
+            <!-- Assessment Info Card -->
+            <div class="card mb-4">
+                <div class="card-header text-center">
+                    <h4 class="mb-0">
+                        {% if type == 'exam' %}
+                            <i class="fas fa-file-alt me-2"></i>
+                            Examination Login
+                        {% elif type == 'test' %}
+                            <i class="fas fa-clipboard-check me-2"></i>
+                            Test Login
+                        {% else %}
+                            <i class="fas fa-question me-2"></i>
+                            Quiz Login
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h5 class="text-primary">{{ assessment.name }}</h5>
+                        <p class="text-muted mb-0">{{ assessment.subject.name }} - {{ assessment.class_level.name }}</p>
+                    </div>
+                    
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="border-end">
+                                <i class="fas fa-clock text-warning mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-0 small text-muted">Duration</p>
+                                <p class="mb-0 fw-bold">{{ assessment.duration_minutes }} mins</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border-end">
+                                <i class="fas fa-question-circle text-info mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-0 small text-muted">Questions</p>
+                                <p class="mb-0 fw-bold">{{ assessment.total_questions_needed }}</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <i class="fas fa-calendar text-success mb-2" style="font-size: 1.5rem;"></i>
+                            <p class="mb-0 small text-muted">Year</p>
+                            <p class="mb-0 fw-bold">{{ assessment.year }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div class="card">
+                <div class="card-header text-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-graduate me-2"></i>
+                        Enter Your Credentials
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" id="loginForm">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label for="candidate_number" class="form-label fw-semibold">
+                                <i class="fas fa-id-card me-2 text-primary"></i>
+                                Candidate Number
+                            </label>
+                            <input type="text" 
+                                   class="form-control form-control-lg" 
+                                   id="candidate_number" 
+                                   name="candidate_number" 
+                                   placeholder="Enter your 10-digit candidate number"
+                                   maxlength="10"
+                                   pattern="[0-9]{10}"
+                                   required>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Your 10-digit student ID number
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="password" class="form-label fw-semibold">
+                                <i class="fas fa-lock me-2 text-primary"></i>
+                                Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" 
+                                       class="form-control form-control-lg" 
+                                       id="password" 
+                                       name="password" 
+                                       placeholder="Enter your password"
+                                       required>
+                                <button class="btn btn-outline-secondary" 
+                                        type="button" 
+                                        id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Your student account password
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" id="loginBtn">
+                                <i class="fas fa-sign-in-alt me-2"></i>
+                                Login to {{ type|title }}
+                            </button>
+                            <a href="{% url 'core:student_portal' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Back to Portal
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Important Notice -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h6 class="text-danger mb-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Important Notice
+                    </h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            You can only take this {{ type }} once
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Make sure you have a stable internet connection
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Do not refresh or close the browser during the {{ type }}
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Submit your answers before time runs out
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+    
+    .form-control:focus {
+        border-color: var(--primary-purple);
+        box-shadow: 0 0 0 0.2rem rgba(111, 66, 193, 0.25);
+    }
+    
+    .input-group .btn-outline-secondary {
+        border-color: #ced4da;
+    }
+    
+    .input-group .btn-outline-secondary:hover {
+        background-color: #f8f9fa;
+        border-color: #ced4da;
+        color: #6c757d;
+    }
+    
+    .card {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .border-end {
+        border-right: 1px solid #dee2e6 !important;
+    }
+    
+    @media (max-width: 768px) {
+        .border-end {
+            border-right: none !important;
+            border-bottom: 1px solid #dee2e6 !important;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+        }
+        
+        .col-4:last-child .border-end {
+            border-bottom: none !important;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Toggle password visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordField = document.getElementById('password');
+        
+        togglePassword.addEventListener('click', function() {
+            const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordField.setAttribute('type', type);
+            
+            const icon = this.querySelector('i');
+            icon.classList.toggle('fa-eye');
+            icon.classList.toggle('fa-eye-slash');
+        });
+        
+        // Format candidate number input
+        const candidateNumberField = document.getElementById('candidate_number');
+        candidateNumberField.addEventListener('input', function() {
+            // Remove non-numeric characters
+            this.value = this.value.replace(/\D/g, '');
+            
+            // Limit to 10 digits
+            if (this.value.length > 10) {
+                this.value = this.value.slice(0, 10);
+            }
+        });
+        
+        // Form submission with loading state
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        
+        loginForm.addEventListener('submit', function(e) {
+            // Validate candidate number length
+            if (candidateNumberField.value.length !== 10) {
+                e.preventDefault();
+                showAlert('Candidate number must be exactly 10 digits', 'danger');
+                candidateNumberField.focus();
+                return;
+            }
+            
+            // Show loading state
+            const hideLoading = showLoading(loginBtn);
+            
+            // If form validation fails, hide loading
+            setTimeout(() => {
+                if (!loginForm.checkValidity()) {
+                    hideLoading();
+                }
+            }, 100);
+        });
+        
+        // Auto-focus on candidate number field
+        candidateNumberField.focus();
+        
+        // Prevent form submission on Enter in candidate number field if not 10 digits
+        candidateNumberField.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && this.value.length !== 10) {
+                e.preventDefault();
+                showAlert('Please enter a complete 10-digit candidate number', 'warning');
+            }
+        });
+    });
+</script>
+{% endblock %}

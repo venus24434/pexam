@@ -1,0 +1,302 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}{{ test.name }} - Test Preview - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Test Preview{% endblock %}
+{% block page_description %}{{ test.name }} - {{ test.subject.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Test Information
+                </h5>
+                <div>
+                    <a href="{% url 'core:edit_test' test.id %}" class="btn btn-warning me-2">
+                        <i class="fas fa-edit me-2"></i>
+                        Edit Test
+                    </a>
+                    <a href="{% url 'core:tests_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Back to Tests
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Test Basic Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Basic Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Test Name:</strong></td>
+                                <td>{{ test.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Subject:</strong></td>
+                                <td><span class="badge bg-info">{{ test.subject.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ test.class_level.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Duration:</strong></td>
+                                <td>{{ test.duration_minutes }} minutes</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Year:</strong></td>
+                                <td>{{ test.year }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Grading Base:</strong></td>
+                                <td>{{ test.grading_base }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Test Configuration</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Questions in Bank:</strong></td>
+                                <td>{{ test.total_questions_in_bank }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Questions Needed:</strong></td>
+                                <td>{{ test.total_questions_needed }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Availability:</strong></td>
+                                <td>
+                                    {% if test.is_available %}
+                                    <span class="badge bg-success">Available to Students</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Hidden from Students</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    {% if test.is_active %}
+                                    <span class="badge bg-warning">Currently Running</span>
+                                    {% elif test.is_paused %}
+                                    <span class="badge bg-info">Paused</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>{{ test.created_at|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Test Statistics -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Test Statistics</h6>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ stats.total_attempts }}</h4>
+                                        <p class="mb-0">Total Attempts</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ stats.completed_attempts }}</h4>
+                                        <p class="mb-0">Completed</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ stats.average_score|floatformat:1 }}%</h4>
+                                        <p class="mb-0">Average Score</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ stats.highest_score }}%</h4>
+                                        <p class="mb-0">Highest Score</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Test Files -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Test Files</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-file-word me-2"></i>
+                                            Questions File
+                                        </h6>
+                                        {% if test.questions_file %}
+                                        <p class="card-text">{{ test.questions_file.name|slice:"15:" }}</p>
+                                        <a href="{{ test.questions_file.url }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                                            <i class="fas fa-download me-2"></i>
+                                            Download
+                                        </a>
+                                        {% else %}
+                                        <p class="card-text text-muted">No file uploaded</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-file-word me-2"></i>
+                                            Answers File
+                                        </h6>
+                                        {% if test.answers_file %}
+                                        <p class="card-text">{{ test.answers_file.name|slice:"15:" }}</p>
+                                        <a href="{{ test.answers_file.url }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                                            <i class="fas fa-download me-2"></i>
+                                            Download
+                                        </a>
+                                        {% else %}
+                                        <p class="card-text text-muted">No file uploaded</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Attempts -->
+                {% if test.testattempt_set.exists %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Recent Attempts</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Start Time</th>
+                                        <th>End Time</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attempt in test.testattempt_set.all|slice:":10" %}
+                                    <tr>
+                                        <td>{{ attempt.student.name }}</td>
+                                        <td>{{ attempt.start_time|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            {% if attempt.end_time %}
+                                            {{ attempt.end_time|date:"d/m/Y H:i" }}
+                                            {% else %}
+                                            <span class="text-muted">In Progress</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ attempt.score }}%</td>
+                                        <td>
+                                            {% if attempt.is_completed %}
+                                            <span class="badge bg-{% if attempt.get_grade == 'A' %}success{% elif attempt.get_grade == 'B' %}info{% elif attempt.get_grade == 'C' %}warning{% else %}danger{% endif %}">
+                                                {{ attempt.get_grade }}
+                                            </span>
+                                            {% else %}
+                                            <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if attempt.is_completed %}
+                                            <span class="badge bg-success">Completed</span>
+                                            {% else %}
+                                            <span class="badge bg-warning">In Progress</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Action Buttons -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'core:edit_test' test.id %}" class="btn btn-warning">
+                                <i class="fas fa-edit me-2"></i>
+                                Edit Test
+                            </a>
+                            <button class="btn btn-info" onclick="toggleAvailability()">
+                                <i class="fas fa-{% if test.is_available %}eye-slash{% else %}eye{% endif %} me-2"></i>
+                                {% if test.is_available %}Hide from Students{% else %}Make Available{% endif %}
+                            </button>
+                            <button class="btn btn-success" onclick="exportResults()">
+                                <i class="fas fa-download me-2"></i>
+                                Export Results
+                            </button>
+                            <a href="{% url 'core:delete_test' test.id %}" class="btn btn-danger">
+                                <i class="fas fa-trash me-2"></i>
+                                Delete Test
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleAvailability() {
+    const isAvailable = {{ test.is_available|yesno:'true,false' }};
+    
+    fetch(`/tests/{{ test.id }}/toggle-availability/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            is_available: !isAvailable
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function exportResults() {
+    window.location.href = `/tests/{{ test.id }}/export-results/`;
+}
+</script>
+{% endblock %}

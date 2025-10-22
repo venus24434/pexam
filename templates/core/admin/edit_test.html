@@ -1,0 +1,270 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Edit Test - {{ test.name }} - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Edit Test{% endblock %}
+{% block page_description %}{{ test.name }} - {{ test.subject.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Edit Test
+                </h5>
+                <div>
+                    <a href="{% url 'core:preview_test' test.id %}" class="btn btn-info me-2">
+                        <i class="fas fa-eye me-2"></i>
+                        Preview
+                    </a>
+                    <a href="{% url 'core:tests_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Back to Tests
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Basic Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Test Name</label>
+                                <input type="text" class="form-control" name="name" value="{{ test.name }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Duration (minutes)</label>
+                                <input type="number" class="form-control" name="duration_minutes" value="{{ test.duration_minutes }}" min="5" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Year</label>
+                                <input type="number" class="form-control" name="year" value="{{ test.year }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Grading Base</label>
+                                <select class="form-select" name="grading_base">
+                                    <option value="100" {% if test.grading_base == 100 %}selected{% endif %}>100</option>
+                                    <option value="70" {% if test.grading_base == 70 %}selected{% endif %}>70</option>
+                                    <option value="50" {% if test.grading_base == 50 %}selected{% endif %}>50</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subject Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Subject Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Class</label>
+                                <select class="form-select" name="class_id" disabled>
+                                    <option value="{{ test.class_level.id }}" selected>{{ test.class_level.name }}</option>
+                                </select>
+                                <div class="form-text">Class cannot be changed after test creation</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Subject</label>
+                                <select class="form-select" name="subject_id" disabled>
+                                    <option value="{{ test.subject.id }}" selected>{{ test.subject.name }}</option>
+                                </select>
+                                <div class="form-text">Subject cannot be changed after test creation</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Configuration -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Question Configuration</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Total Questions in Bank</label>
+                                <input type="number" class="form-control" name="total_questions_in_bank" 
+                                       value="{{ test.total_questions_in_bank }}" min="1" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Total Questions Needed</label>
+                                <input type="number" class="form-control" name="total_questions_needed" 
+                                       value="{{ test.total_questions_needed }}" min="1" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">File Upload</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Questions File (.docx or .doc)</label>
+                                <input type="file" class="form-control" name="questions_file" accept=".docx,.doc">
+                                {% if test.questions_file %}
+                                <div class="form-text">
+                                    Current: {{ test.questions_file.name|slice:"15:" }}
+                                    <a href="{{ test.questions_file.url }}" target="_blank" class="ms-2">
+                                        <i class="fas fa-download"></i> Download
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Answers File (.docx or .doc)</label>
+                                <input type="file" class="form-control" name="answers_file" accept=".docx,.doc">
+                                {% if test.answers_file %}
+                                <div class="form-text">
+                                    Current: {{ test.answers_file.name|slice:"15:" }}
+                                    <a href="{{ test.answers_file.url }}" target="_blank" class="ms-2">
+                                        <i class="fas fa-download"></i> Download
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Current Status -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Current Status</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Availability</h6>
+                                    {% if test.is_available %}
+                                    <span class="badge bg-success">Available to Students</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Hidden from Students</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Status</h6>
+                                    {% if test.is_active %}
+                                    <span class="badge bg-warning">Currently Running</span>
+                                    {% elif test.is_paused %}
+                                    <span class="badge bg-info">Paused</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Created</h6>
+                                    <small>{{ test.created_at|date:"d/m/Y H:i" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Statistics -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">Test Statistics</h6>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="card bg-info text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ test.testattempt_set.count }}</h4>
+                                            <p class="mb-0">Total Attempts</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ test.testattempt_set.filter.is_completed=True.count }}</h4>
+                                            <p class="mb-0">Completed</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-warning text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ test.testattempt_set.filter.is_completed=False.count }}</h4>
+                                            <p class="mb-0">In Progress</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <h4>{{ test.class_level.student_set.count }}</h4>
+                                            <p class="mb-0">Eligible Students</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save me-2"></i>
+                                    Update Test
+                                </button>
+                                <a href="{% url 'core:preview_test' test.id %}" class="btn btn-info">
+                                    <i class="fas fa-eye me-2"></i>
+                                    Preview Changes
+                                </a>
+                                <a href="{% url 'core:tests_list' %}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>
+                                    Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const questionsInBank = parseInt(document.querySelector('[name="total_questions_in_bank"]').value);
+    const questionsNeeded = parseInt(document.querySelector('[name="total_questions_needed"]').value);
+    
+    if (questionsNeeded > questionsInBank) {
+        e.preventDefault();
+        alert('Questions needed cannot be more than questions in bank');
+        return false;
+    }
+});
+</script>
+{% endblock %}

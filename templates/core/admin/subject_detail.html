@@ -1,0 +1,315 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}{{ subject.name }} - Subject Details - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Subject Details{% endblock %}
+{% block page_description %}{{ subject.name }} ({{ subject.code }}) - {{ subject.class_offering.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-book me-2"></i>
+                    Subject Information
+                </h5>
+                <div>
+                    <a href="{% url 'core:edit_subject' subject.id %}" class="btn btn-warning me-2">
+                        <i class="fas fa-edit me-2"></i>
+                        Edit Subject
+                    </a>
+                    <a href="{% url 'core:subjects_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Back to Subjects
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Subject Basic Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Basic Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Name:</strong></td>
+                                <td>{{ subject.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Code:</strong></td>
+                                <td><span class="badge bg-info">{{ subject.code }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ subject.class_offering.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    {% if subject.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>{{ subject.created_at|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Statistics</h6>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ total_students }}</h4>
+                                        <p class="mb-0">Students</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ total_exams }}</h4>
+                                        <p class="mb-0">Exams</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ total_tests }}</h4>
+                                        <p class="mb-0">Tests</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mt-2">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h4>{{ total_quizzes }}</h4>
+                                        <p class="mb-0">Quizzes</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enrolled Students -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Enrolled Students ({{ total_students }})</h6>
+                        {% if enrolled_students %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student ID</th>
+                                        <th>Name</th>
+                                        <th>Current Class</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in enrolled_students %}
+                                    <tr>
+                                        <td><span class="badge bg-secondary">{{ student.student_id }}</span></td>
+                                        <td>{{ student.name }}</td>
+                                        <td><span class="badge bg-primary">{{ student.current_class.name }}</span></td>
+                                        <td>
+                                            {% if student.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="viewStudent({{ student.id }})" title="View Student">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-outline-danger" onclick="removeFromSubject({{ student.id }}, '{{ student.name }}')" title="Remove from Subject">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">No students enrolled in this subject</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Recent Exam Results -->
+                {% if recent_attempts %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Recent Exam Results</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Exam</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attempt in recent_attempts %}
+                                    <tr>
+                                        <td>{{ attempt.student.name }}</td>
+                                        <td>{{ attempt.exam.name }}</td>
+                                        <td>{{ attempt.score }}%</td>
+                                        <td>
+                                            <span class="badge bg-{% if attempt.get_grade == 'A' %}success{% elif attempt.get_grade == 'B' %}info{% elif attempt.get_grade == 'C' %}warning{% else %}danger{% endif %}">
+                                                {{ attempt.get_grade }}
+                                            </span>
+                                        </td>
+                                        <td>{{ attempt.end_time|date:"d/m/Y H:i" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Action Buttons -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'core:edit_subject' subject.id %}" class="btn btn-warning">
+                                <i class="fas fa-edit me-2"></i>
+                                Edit Subject
+                            </a>
+                            <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                                <i class="fas fa-user-plus me-2"></i>
+                                Add Student
+                            </button>
+                            <button class="btn btn-success" onclick="exportStudentList()">
+                                <i class="fas fa-download me-2"></i>
+                                Export Student List
+                            </button>
+                            <a href="{% url 'core:delete_subject' subject.id %}" class="btn btn-danger">
+                                <i class="fas fa-trash me-2"></i>
+                                Delete Subject
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Student to {{ subject.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:assign_subject_to_student' %}">
+                {% csrf_token %}
+                <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Search Student</label>
+                        <input type="text" class="form-control" id="studentSearch" placeholder="Enter student ID or name">
+                        <div id="studentResults" class="mt-2"></div>
+                    </div>
+                    <input type="hidden" name="student_id" id="selectedStudentId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="addStudentBtn" disabled>Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewStudent(studentId) {
+    window.location.href = `/students/${studentId}/`;
+}
+
+function removeFromSubject(studentId, studentName) {
+    if (confirm(`Remove ${studentName} from {{ subject.name }}?`)) {
+        fetch('/subjects/remove-student/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                student_id: studentId,
+                subject_id: {{ subject.id }}
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+}
+
+function exportStudentList() {
+    window.location.href = `/subjects/{{ subject.id }}/export-students/`;
+}
+
+// Student search functionality
+document.getElementById('studentSearch').addEventListener('input', function() {
+    const query = this.value;
+    if (query.length >= 2) {
+        fetch(`/ajax/search-students/?q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+            const results = document.getElementById('studentResults');
+            results.innerHTML = '';
+            
+            if (data.students && data.students.length > 0) {
+                data.students.forEach(student => {
+                    const div = document.createElement('div');
+                    div.className = 'border rounded p-2 mb-1 cursor-pointer';
+                    div.innerHTML = `<strong>${student.name}</strong> (${student.student_id}) - ${student.current_class}`;
+                    div.onclick = function() {
+                        document.getElementById('selectedStudentId').value = student.id;
+                        document.getElementById('studentSearch').value = `${student.name} (${student.student_id})`;
+                        document.getElementById('addStudentBtn').disabled = false;
+                        results.innerHTML = '';
+                    };
+                    results.appendChild(div);
+                });
+            } else {
+                results.innerHTML = '<div class="text-muted">No students found</div>';
+            }
+        });
+    } else {
+        document.getElementById('studentResults').innerHTML = '';
+        document.getElementById('addStudentBtn').disabled = true;
+    }
+});
+</script>
+{% endblock %}

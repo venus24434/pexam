@@ -1,0 +1,377 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Manage Tests - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Manage Tests{% endblock %}
+{% block page_description %}Bulk operations and test management{% endblock %}
+
+{% block admin_content %}
+<!-- Filter and Search -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filter & Search
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Filter by Class</label>
+                            <select class="form-select" id="classFilter">
+                                <option value="">All Classes</option>
+                                {% for class in classes %}
+                                <option value="{{ class.id }}">{{ class.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Filter by Subject</label>
+                            <select class="form-select" id="subjectFilter">
+                                <option value="">All Subjects</option>
+                                {% for subject in subjects %}
+                                <option value="{{ subject.id }}">{{ subject.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Filter by Status</label>
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="available">Available</option>
+                                <option value="hidden">Hidden</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="paused">Paused</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Search</label>
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search test name...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tasks me-2"></i>
+                    Bulk Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex gap-2 mb-3">
+                    <button class="btn btn-success" onclick="bulkAction('make_available')" id="makeAvailableBtn" disabled>
+                        <i class="fas fa-eye me-2"></i>
+                        Make Available
+                    </button>
+                    <button class="btn btn-warning" onclick="bulkAction('hide')" id="hideBtn" disabled>
+                        <i class="fas fa-eye-slash me-2"></i>
+                        Hide
+                    </button>
+                    <button class="btn btn-info" onclick="bulkAction('activate')" id="activateBtn" disabled>
+                        <i class="fas fa-play me-2"></i>
+                        Activate
+                    </button>
+                    <button class="btn btn-secondary" onclick="bulkAction('deactivate')" id="deactivateBtn" disabled>
+                        <i class="fas fa-pause me-2"></i>
+                        Deactivate
+                    </button>
+                    <button class="btn btn-danger" onclick="bulkAction('delete')" id="deleteBtn" disabled>
+                        <i class="fas fa-trash me-2"></i>
+                        Delete Selected
+                    </button>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="selectAll">
+                    <label class="form-check-label" for="selectAll">
+                        Select All Visible Tests
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tests Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Tests List
+                </h5>
+                <div>
+                    <span class="badge bg-primary" id="totalCount">{{ tests.count }} Total</span>
+                    <span class="badge bg-info" id="selectedCount">0 Selected</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="testsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50">
+                                    <input type="checkbox" id="selectAllTable" class="form-check-input">
+                                </th>
+                                <th>Test Name</th>
+                                <th>Subject</th>
+                                <th>Class</th>
+                                <th>Duration</th>
+                                <th>Questions</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for test in tests %}
+                            <tr data-class="{{ test.class_level.id }}" data-subject="{{ test.subject.id }}" 
+                                data-status="{% if test.is_available %}available{% else %}hidden{% endif %} {% if test.is_active %}active{% elif test.is_paused %}paused{% else %}inactive{% endif %}">
+                                <td>
+                                    <input type="checkbox" class="form-check-input test-checkbox" value="{{ test.id }}">
+                                </td>
+                                <td>
+                                    <div>
+                                        <h6 class="mb-0">{{ test.name }}</h6>
+                                        <small class="text-muted">{{ test.year }}</small>
+                                    </div>
+                                </td>
+                                <td>{{ test.subject.name }}</td>
+                                <td><span class="badge bg-primary">{{ test.class_level.name }}</span></td>
+                                <td>{{ test.duration_minutes }} min</td>
+                                <td>{{ test.total_questions_needed }}/{{ test.total_questions_in_bank }}</td>
+                                <td>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% if test.is_available %}
+                                        <span class="badge bg-success">Available</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Hidden</span>
+                                        {% endif %}
+                                        
+                                        {% if test.is_active %}
+                                        <span class="badge bg-warning">Running</span>
+                                        {% elif test.is_paused %}
+                                        <span class="badge bg-info">Paused</span>
+                                        {% else %}
+                                        <span class="badge bg-light text-dark">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="previewTest({{ test.id }})" title="Preview">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-outline-warning" onclick="editTest({{ test.id }})" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="toggleAvailability({{ test.id }}, {{ test.is_available|yesno:'false,true' }})" title="Toggle Availability">
+                                            <i class="fas fa-{% if test.is_available %}eye-slash{% else %}eye{% endif %}"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" onclick="deleteTest({{ test.id }})" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No tests found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedTests = [];
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    updateSelectedCount();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // Select all checkbox
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.test-checkbox:not([style*="display: none"])');
+        checkboxes.forEach(cb => {
+            cb.checked = this.checked;
+        });
+        updateSelectedTests();
+    });
+
+    // Individual checkboxes
+    document.querySelectorAll('.test-checkbox').forEach(cb => {
+        cb.addEventListener('change', updateSelectedTests);
+    });
+
+    // Filters
+    document.getElementById('classFilter').addEventListener('change', applyFilters);
+    document.getElementById('subjectFilter').addEventListener('change', applyFilters);
+    document.getElementById('statusFilter').addEventListener('change', applyFilters);
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+}
+
+function updateSelectedTests() {
+    selectedTests = Array.from(document.querySelectorAll('.test-checkbox:checked')).map(cb => cb.value);
+    updateSelectedCount();
+    updateBulkActionButtons();
+}
+
+function updateSelectedCount() {
+    document.getElementById('selectedCount').textContent = selectedTests.length + ' Selected';
+}
+
+function updateBulkActionButtons() {
+    const hasSelection = selectedTests.length > 0;
+    document.getElementById('makeAvailableBtn').disabled = !hasSelection;
+    document.getElementById('hideBtn').disabled = !hasSelection;
+    document.getElementById('activateBtn').disabled = !hasSelection;
+    document.getElementById('deactivateBtn').disabled = !hasSelection;
+    document.getElementById('deleteBtn').disabled = !hasSelection;
+}
+
+function applyFilters() {
+    const classFilter = document.getElementById('classFilter').value;
+    const subjectFilter = document.getElementById('subjectFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+    const rows = document.querySelectorAll('#testsTable tbody tr');
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        if (row.cells.length === 1) return; // Skip empty row
+
+        const classId = row.dataset.class;
+        const subjectId = row.dataset.subject;
+        const status = row.dataset.status;
+        const testName = row.cells[1].textContent.toLowerCase();
+
+        let show = true;
+
+        if (classFilter && classId !== classFilter) show = false;
+        if (subjectFilter && subjectId !== subjectFilter) show = false;
+        if (statusFilter && !status.includes(statusFilter)) show = false;
+        if (searchTerm && !testName.includes(searchTerm)) show = false;
+
+        row.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+    });
+
+    document.getElementById('totalCount').textContent = visibleCount + ' Visible';
+}
+
+function bulkAction(action) {
+    if (selectedTests.length === 0) {
+        alert('Please select at least one test');
+        return;
+    }
+
+    let confirmMessage = '';
+    switch (action) {
+        case 'make_available':
+            confirmMessage = `Make ${selectedTests.length} test(s) available to students?`;
+            break;
+        case 'hide':
+            confirmMessage = `Hide ${selectedTests.length} test(s) from students?`;
+            break;
+        case 'activate':
+            confirmMessage = `Activate ${selectedTests.length} test(s)?`;
+            break;
+        case 'deactivate':
+            confirmMessage = `Deactivate ${selectedTests.length} test(s)?`;
+            break;
+        case 'delete':
+            confirmMessage = `Delete ${selectedTests.length} test(s)? This action cannot be undone!`;
+            break;
+    }
+
+    if (confirm(confirmMessage)) {
+        // Implement bulk action
+        fetch('/tests/bulk-action/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                action: action,
+                test_ids: selectedTests
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+}
+
+function previewTest(testId) {
+    window.location.href = `/tests/${testId}/preview/`;
+}
+
+function editTest(testId) {
+    window.location.href = `/tests/${testId}/edit/`;
+}
+
+function deleteTest(testId) {
+    if (confirm('Are you sure you want to delete this test?')) {
+        window.location.href = `/tests/${testId}/delete/`;
+    }
+}
+
+function toggleAvailability(testId, makeAvailable) {
+    fetch(`/tests/${testId}/toggle-availability/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            is_available: makeAvailable
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

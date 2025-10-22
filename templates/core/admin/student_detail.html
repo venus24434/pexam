@@ -1,0 +1,342 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}{{ student.name }} - Student Details - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Student Details{% endblock %}
+{% block page_description %}{{ student.name }} ({{ student.student_id }}) - {{ student.current_class.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-user me-2"></i>
+                    Student Information
+                </h5>
+                <div>
+                    <a href="{% url 'core:update_student' student.id %}" class="btn btn-warning me-2">
+                        <i class="fas fa-edit me-2"></i>
+                        Edit Student
+                    </a>
+                    <a href="{% url 'core:students_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Back to Students
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Student Basic Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Personal Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Full Name:</strong></td>
+                                <td>{{ student.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Student ID:</strong></td>
+                                <td><span class="badge bg-info">{{ student.student_id }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>{{ student.email|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Phone:</strong></td>
+                                <td>{{ student.phone|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Date of Birth:</strong></td>
+                                <td>{{ student.date_of_birth|date:"d/m/Y"|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Gender:</strong></td>
+                                <td>{{ student.get_gender_display|default:"Not specified" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Address:</strong></td>
+                                <td>{{ student.address|default:"Not provided" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Academic Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Current Class:</strong></td>
+                                <td><span class="badge bg-primary">{{ student.current_class.name }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    {% if student.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Enrolled:</strong></td>
+                                <td>{{ student.created_at|date:"d/m/Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Subjects:</strong></td>
+                                <td>{{ total_subjects }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Exams Taken:</strong></td>
+                                <td>{{ total_exams_taken }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Average Score:</strong></td>
+                                <td>
+                                    {% if average_score > 0 %}
+                                    <span class="badge bg-{% if average_score >= 70 %}success{% elif average_score >= 50 %}warning{% else %}danger{% endif %}">
+                                        {{ average_score }}%
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted">No exams taken</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ total_subjects }}</h4>
+                                <p class="mb-0">Subjects</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ total_exams_taken }}</h4>
+                                <p class="mb-0">Exams Taken</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ average_score }}%</h4>
+                                <p class="mb-0">Average Score</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ payments.count }}</h4>
+                                <p class="mb-0">Payments</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enrolled Subjects -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Enrolled Subjects ({{ total_subjects }})</h6>
+                        {% if enrolled_subjects %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Subject Code</th>
+                                        <th>Subject Name</th>
+                                        <th>Class</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for subject in enrolled_subjects %}
+                                    <tr>
+                                        <td><span class="badge bg-info">{{ subject.code }}</span></td>
+                                        <td>{{ subject.name }}</td>
+                                        <td><span class="badge bg-primary">{{ subject.class_offering.name }}</span></td>
+                                        <td>
+                                            {% if subject.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="viewSubject({{ subject.id }})" title="View Subject">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-outline-danger" onclick="removeSubject({{ subject.id }}, '{{ subject.name }}')" title="Remove Subject">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-book fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">No subjects assigned</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Recent Exam Results -->
+                {% if exam_attempts %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Recent Exam Results</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Exam</th>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Date</th>
+                                        <th>Duration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attempt in exam_attempts %}
+                                    <tr>
+                                        <td>{{ attempt.exam.name }}</td>
+                                        <td>{{ attempt.exam.subject.name }}</td>
+                                        <td>{{ attempt.score }}%</td>
+                                        <td>
+                                            <span class="badge bg-{% if attempt.get_grade == 'A' %}success{% elif attempt.get_grade == 'B' %}info{% elif attempt.get_grade == 'C' %}warning{% else %}danger{% endif %}">
+                                                {{ attempt.get_grade }}
+                                            </span>
+                                        </td>
+                                        <td>{{ attempt.end_time|date:"d/m/Y H:i" }}</td>
+                                        <td>{{ attempt.time_taken }} min</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Recent Payments -->
+                {% if payments %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary">Recent Payments</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Fee Type</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for payment in payments %}
+                                    <tr>
+                                        <td>{{ payment.fee_type.name }}</td>
+                                        <td>₦{{ payment.amount|floatformat:2 }}</td>
+                                        <td>
+                                            {% if payment.is_paid %}
+                                            <span class="badge bg-success">Paid</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">Unpaid</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ payment.created_at|date:"d/m/Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Action Buttons -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'core:update_student' student.id %}" class="btn btn-warning">
+                                <i class="fas fa-edit me-2"></i>
+                                Edit Student
+                            </a>
+                            <a href="{% url 'core:assign_student_subject' student.id %}" class="btn btn-info">
+                                <i class="fas fa-plus me-2"></i>
+                                Assign Subjects
+                            </a>
+                            <button class="btn btn-success" onclick="exportStudentData()">
+                                <i class="fas fa-download me-2"></i>
+                                Export Data
+                            </button>
+{% if student.is_active %}
+<a href="{% url 'core:deactivate_student' student.student_id %}" class="btn btn-danger">
+    <i class="fas fa-user-slash me-2"></i> Deactivate
+</a>
+{% else %}
+<a href="{% url 'core:activate_student' student.student_id %}" class="btn btn-success">
+    <i class="fas fa-user-check me-2"></i> Activate
+</a>
+{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewSubject(subjectId) {
+    window.location.href = `/subjects/${subjectId}/`;
+}
+
+function removeSubject(subjectId, subjectName) {
+    if (confirm(`Remove ${subjectName} from {{ student.name }}?`)) {
+        fetch('/students/remove-subject/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                student_id: {{ student.id }},
+                subject_id: subjectId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+}
+
+function exportStudentData() {
+    window.location.href = `/students/{{ student.id }}/export/`;
+}
+</script>
+{% endblock %}

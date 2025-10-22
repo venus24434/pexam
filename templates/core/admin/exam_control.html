@@ -1,0 +1,592 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Exam Control Center - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}START - Exam Control Center{% endblock %}
+{% block page_description %}Host and control live assessments{% endblock %}
+
+{% block admin_content %}
+<!-- Hosting Information -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-server me-2"></i>
+                    Hosting Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="text-center p-4 bg-light rounded">
+                            <h6 class="text-muted mb-2">Student Access IP</h6>
+                            <h2 class="text-primary mb-3" id="serverIP">{{ server_ip }}</h2>
+                            <button class="btn btn-outline-primary btn-sm" onclick="copyIP()">
+                                <i class="fas fa-copy me-1"></i>
+                                Copy IP
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h3 class="mb-1" id="connectedDevices">{{ connected_devices|length }}</h3>
+                                        <small>Connected PCs</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h3 class="mb-1" id="maxConnections">{{ max_connections }}</h3>
+                                        <small>Max Allowed</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label class="form-label text-muted">Maximum PC Connections</label>
+                                    <input type="number" class="form-control" id="maxConnectionsInput" 
+                                           value="{{ max_connections }}" min="1" max="100">
+                                    <button class="btn btn-sm btn-outline-primary mt-2" onclick="updateMaxConnections()">
+                                        Update Limit
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Connected Devices -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-desktop me-2"></i>
+                    Connected Devices
+                    <span class="badge bg-primary ms-2" id="deviceCount">{{ connected_devices|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Device Name</th>
+                                <th>IP Address</th>
+                                <th>Connected At</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="devicesTable">
+                            {% for device in connected_devices %}
+                            <tr>
+                                <td>
+                                    <i class="fas fa-desktop text-primary me-2"></i>
+                                    {{ device.device_name }}
+                                </td>
+                                <td><code>{{ device.ip_address }}</code></td>
+                                <td>{{ device.connected_at|date:"H:i:s" }}</td>
+                                <td>
+                                    <span class="badge bg-success">Connected</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="disconnectDevice('{{ device.id }}')">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">
+                                    <i class="fas fa-desktop fa-2x mb-2"></i>
+                                    <p class="mb-0">No devices connected</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assessment Control Panel -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-play-circle me-2"></i>
+                    Assessment Control Panel
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Assessment Tabs -->
+                <ul class="nav nav-tabs mb-4" id="assessmentTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="exams-tab" data-bs-toggle="tab" data-bs-target="#exams" 
+                                type="button" role="tab">
+                            <i class="fas fa-graduation-cap me-1"></i>
+                            Exams
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tests-tab" data-bs-toggle="tab" data-bs-target="#tests" 
+                                type="button" role="tab">
+                            <i class="fas fa-clipboard-check me-1"></i>
+                            Tests
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="quizzes-tab" data-bs-toggle="tab" data-bs-target="#quizzes" 
+                                type="button" role="tab">
+                            <i class="fas fa-question-circle me-1"></i>
+                            Quizzes
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tab Content -->
+                <div class="tab-content" id="assessmentTabContent">
+                    <!-- Exams Tab -->
+                    <div class="tab-pane fade show active" id="exams" role="tabpanel">
+                        <div class="row g-3">
+                            {% for exam in exams %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 {% if exam.is_available %}border-success{% endif %}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-0">{{ exam.name }}</h6>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="exam{{ exam.id }}" 
+                                                       {% if exam.is_available %}checked{% endif %}
+                                                       onchange="toggleAvailability('exam', {{ exam.id }})">
+                                                <label class="form-check-label" for="exam{{ exam.id }}">
+                                                    Available
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <p class="card-text">
+                                            <small class="text-muted">
+                                                <i class="fas fa-users me-1"></i>{{ exam.class_name }} - {{ exam.subject_name }}<br>
+                                                <i class="fas fa-clock me-1"></i>{{ exam.duration_minutes }} minutes<br>
+                                                <i class="fas fa-question me-1"></i>{{ exam.total_questions_needed }} questions
+                                            </small>
+                                        </p>
+                                        {% if exam.is_available %}
+                                        <div class="btn-group w-100" role="group">
+                                            <button class="btn btn-success btn-sm" onclick="startAssessment('exam', {{ exam.id }})">
+                                                <i class="fas fa-play me-1"></i>START
+                                            </button>
+                                            <button class="btn btn-warning btn-sm" onclick="pauseAssessment('exam', {{ exam.id }})">
+                                                <i class="fas fa-pause me-1"></i>PAUSE
+                                            </button>
+                                            <button class="btn btn-danger btn-sm" onclick="stopAssessment('exam', {{ exam.id }})">
+                                                <i class="fas fa-stop me-1"></i>STOP
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if exam.is_available %}
+                                    <div class="card-footer bg-success text-white">
+                                        <small>
+                                            <i class="fas fa-eye me-1"></i>
+                                            Visible to students
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12">
+                                <div class="text-center py-4">
+                                    <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No exams uploaded yet</p>
+                                    <a href="{% url 'core:exams_list' %}" class="btn btn-primary">
+                                        <i class="fas fa-plus me-1"></i>
+                                        Upload Exam
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Tests Tab -->
+                    <div class="tab-pane fade" id="tests" role="tabpanel">
+                        <div class="row g-3">
+                            {% for test in tests %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 {% if test.is_available %}border-info{% endif %}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-0">{{ test.name }}</h6>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="test{{ test.id }}" 
+                                                       {% if test.is_available %}checked{% endif %}
+                                                       onchange="toggleAvailability('test', {{ test.id }})">
+                                                <label class="form-check-label" for="test{{ test.id }}">
+                                                    Available
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <p class="card-text">
+                                            <small class="text-muted">
+                                                <i class="fas fa-users me-1"></i>{{ test.class_name }} - {{ test.subject_name }}<br>
+                                                <i class="fas fa-clock me-1"></i>{{ test.duration_minutes }} minutes<br>
+                                                <i class="fas fa-question me-1"></i>{{ test.total_questions_needed }} questions
+                                            </small>
+                                        </p>
+                                        {% if test.is_available %}
+                                        <div class="btn-group w-100" role="group">
+                                            <button class="btn btn-info btn-sm" onclick="startAssessment('test', {{ test.id }})">
+                                                <i class="fas fa-play me-1"></i>START
+                                            </button>
+                                            <button class="btn btn-warning btn-sm" onclick="pauseAssessment('test', {{ test.id }})">
+                                                <i class="fas fa-pause me-1"></i>PAUSE
+                                            </button>
+                                            <button class="btn btn-danger btn-sm" onclick="stopAssessment('test', {{ test.id }})">
+                                                <i class="fas fa-stop me-1"></i>STOP
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if test.is_available %}
+                                    <div class="card-footer bg-info text-white">
+                                        <small>
+                                            <i class="fas fa-eye me-1"></i>
+                                            Visible to students
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12">
+                                <div class="text-center py-4">
+                                    <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No tests uploaded yet</p>
+                                    <a href="{% url 'core:tests_list' %}" class="btn btn-info">
+                                        <i class="fas fa-plus me-1"></i>
+                                        Upload Test
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Quizzes Tab -->
+                    <div class="tab-pane fade" id="quizzes" role="tabpanel">
+                        <div class="row g-3">
+                            {% for quiz in quizzes %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 {% if quiz.is_available %}border-warning{% endif %}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-0">{{ quiz.name }}</h6>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="quiz{{ quiz.id }}" 
+                                                       {% if quiz.is_available %}checked{% endif %}
+                                                       onchange="toggleAvailability('quiz', {{ quiz.id }})">
+                                                <label class="form-check-label" for="quiz{{ quiz.id }}">
+                                                    Available
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <p class="card-text">
+                                            <small class="text-muted">
+                                                <i class="fas fa-users me-1"></i>{{ quiz.class_name }} - {{ quiz.subject_name }}<br>
+                                                <i class="fas fa-clock me-1"></i>{{ quiz.duration_minutes }} minutes<br>
+                                                <i class="fas fa-question me-1"></i>{{ quiz.total_questions_needed }} questions
+                                            </small>
+                                        </p>
+                                        {% if quiz.is_available %}
+                                        <div class="btn-group w-100" role="group">
+                                            <button class="btn btn-warning btn-sm" onclick="startAssessment('quiz', {{ quiz.id }})">
+                                                <i class="fas fa-play me-1"></i>START
+                                            </button>
+                                            <button class="btn btn-secondary btn-sm" onclick="pauseAssessment('quiz', {{ quiz.id }})">
+                                                <i class="fas fa-pause me-1"></i>PAUSE
+                                            </button>
+                                            <button class="btn btn-danger btn-sm" onclick="stopAssessment('quiz', {{ quiz.id }})">
+                                                <i class="fas fa-stop me-1"></i>STOP
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if quiz.is_available %}
+                                    <div class="card-footer bg-warning text-dark">
+                                        <small>
+                                            <i class="fas fa-eye me-1"></i>
+                                            Visible to students
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12">
+                                <div class="text-center py-4">
+                                    <i class="fas fa-question-circle fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No quizzes uploaded yet</p>
+                                    <a href="{% url 'core:quizzes_list' %}" class="btn btn-warning">
+                                        <i class="fas fa-plus me-1"></i>
+                                        Upload Quiz
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Assessment Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="statusContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh connected devices every 10 seconds
+setInterval(refreshDevices, 10000);
+
+function refreshDevices() {
+    fetch('{% url "core:connected_devices" %}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('connectedDevices').textContent = data.devices.length;
+                document.getElementById('deviceCount').textContent = data.devices.length;
+                
+                // Update devices table
+                const tbody = document.getElementById('devicesTable');
+                tbody.innerHTML = '';
+                
+                if (data.devices.length > 0) {
+                    data.devices.forEach(device => {
+                        const row = `
+                            <tr>
+                                <td>
+                                    <i class="fas fa-desktop text-primary me-2"></i>
+                                    ${device.device_name}
+                                </td>
+                                <td><code>${device.ip_address}</code></td>
+                                <td>${device.connected_at}</td>
+                                <td><span class="badge bg-success">Connected</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="disconnectDevice('${device.id}')">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">
+                                <i class="fas fa-desktop fa-2x mb-2"></i>
+                                <p class="mb-0">No devices connected</p>
+                            </td>
+                        </tr>
+                    `;
+                }
+            }
+        })
+        .catch(error => console.error('Error refreshing devices:', error));
+}
+
+function copyIP() {
+    const ip = document.getElementById('serverIP').textContent;
+    navigator.clipboard.writeText(ip).then(() => {
+        showAlert('IP address copied to clipboard!', 'success');
+    });
+}
+
+function updateMaxConnections() {
+    const maxConnections = document.getElementById('maxConnectionsInput').value;
+    
+    fetch('{% url "core:update_configuration" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            max_connections: maxConnections
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('maxConnections').textContent = maxConnections;
+            showAlert('Maximum connections updated successfully!', 'success');
+        } else {
+            showAlert(data.error || 'Error updating configuration', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Error updating configuration', 'danger');
+    });
+}
+
+function toggleAvailability(type, id) {
+    const checkbox = document.getElementById(`${type}${id}`);
+    const isAvailable = checkbox.checked;
+    
+    fetch('{% url "core:toggle_assessment_availability" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            type: type,
+            id: id,
+            is_available: isAvailable
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(`${type.charAt(0).toUpperCase() + type.slice(1)} availability updated!`, 'success');
+            // Refresh the page to update UI
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            // Revert checkbox state
+            checkbox.checked = !isAvailable;
+            showAlert(data.error || 'Error updating availability', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        checkbox.checked = !isAvailable;
+        showAlert('Error updating availability', 'danger');
+    });
+}
+
+function startAssessment(type, id) {
+    if (confirm(`Are you sure you want to START this ${type}? All connected students will begin the assessment.`)) {
+        controlAssessment(type, id, 'start');
+    }
+}
+
+function pauseAssessment(type, id) {
+    if (confirm(`Are you sure you want to PAUSE this ${type}? All students will be paused.`)) {
+        controlAssessment(type, id, 'pause');
+    }
+}
+
+function stopAssessment(type, id) {
+    if (confirm(`Are you sure you want to STOP this ${type}? All students will be forced to submit.`)) {
+        controlAssessment(type, id, 'stop');
+    }
+}
+
+function controlAssessment(type, id, action) {
+    fetch('{% url "core:control_assessment" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            type: type,
+            id: id,
+            action: action
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(`${type.charAt(0).toUpperCase() + type.slice(1)} ${action}ed successfully!`, 'success');
+            showAssessmentStatus(data.status);
+        } else {
+            showAlert(data.error || `Error ${action}ing ${type}`, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert(`Error ${action}ing ${type}`, 'danger');
+    });
+}
+
+function showAssessmentStatus(status) {
+    const modal = new bootstrap.Modal(document.getElementById('statusModal'));
+    document.getElementById('statusContent').innerHTML = `
+        <div class="alert alert-info">
+            <h6>Assessment Status</h6>
+            <p><strong>Status:</strong> ${status.status}</p>
+            <p><strong>Active Students:</strong> ${status.active_students || 0}</p>
+            <p><strong>Time:</strong> ${new Date().toLocaleTimeString()}</p>
+        </div>
+    `;
+    modal.show();
+}
+
+function disconnectDevice(deviceId) {
+    if (confirm('Are you sure you want to disconnect this device?')) {
+        fetch(`/devices/${deviceId}/disconnect/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('Device disconnected successfully!', 'success');
+                refreshDevices();
+            } else {
+                showAlert(data.error || 'Error disconnecting device', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error disconnecting device', 'danger');
+        });
+    }
+}
+</script>
+{% endblock %}

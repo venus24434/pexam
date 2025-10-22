@@ -1,0 +1,392 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Classes Management - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Classes Management{% endblock %}
+{% block page_description %}Manage school classes and student enrollment{% endblock %}
+
+{% block admin_content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Active Classes</h5>
+                        <h2 class="mb-0">{{ stats.active_count }}</h2>
+                    </div>
+                    <i class="fas fa-chalkboard fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Inactive Classes</h5>
+                        <h2 class="mb-0">{{ stats.inactive_count }}</h2>
+                    </div>
+                    <i class="fas fa-ban fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Total Students</h5>
+                        <h2 class="mb-0">{{ stats.total_students }}</h2>
+                    </div>
+                    <i class="fas fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Classes List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    School Classes
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Class Name</th>
+                                <th>Students Enrolled</th>
+                                <th>Active Subjects</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for class in classes %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-white fw-bold">{{ class.name|first }}</span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ class.name }}</h6>
+                                            <small class="text-muted">
+                                                {% if class.name == 'JS1' %}Junior Secondary 1
+                                                {% elif class.name == 'JS2' %}Junior Secondary 2
+                                                {% elif class.name == 'JS3' %}Junior Secondary 3
+                                                {% elif class.name == 'SS1' %}Senior Secondary 1
+                                                {% elif class.name == 'SS2' %}Senior Secondary 2
+                                                {% elif class.name == 'SS3' %}Senior Secondary 3
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info fs-6">{{ class.student_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success fs-6">{{ class.subject_count }}</span>
+                                </td>
+                                <td>
+                                    {% if class.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="viewClassDetails('{{ class.id }}')" 
+                                                title="View Students">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        {% if class.is_active %}
+                                        <button class="btn btn-outline-danger" onclick="deactivateClass('{{ class.id }}')" 
+                                                title="Deactivate Class">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-outline-success" onclick="activateClass('{{ class.id }}')" 
+                                                title="Activate Class">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4">
+                                    <i class="fas fa-chalkboard fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No classes found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Class Details Modal -->
+<div class="modal fade" id="classDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Class Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="classDetailsContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Details Modal -->
+<div class="modal fade" id="studentDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Student Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="studentDetailsContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// View class details
+function viewClassDetails(classId) {
+    const modal = new bootstrap.Modal(document.getElementById('classDetailsModal'));
+    modal.show();
+    
+    fetch(`{% url 'core:class_detail' 0 %}`.replace('0', classId))
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                let html = `
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6>Class Information</h6>
+                            <p><strong>Name:</strong> ${data.class.name}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge ${data.class.is_active ? 'bg-success' : 'bg-danger'}">
+                                    ${data.class.is_active ? 'Active' : 'Inactive'}
+                                </span>
+                            </p>
+                            <p><strong>Total Students:</strong> ${data.students.length}</p>
+                            <p><strong>Active Subjects:</strong> ${data.subjects.length}</p>
+                        </div>
+                    </div>
+                    
+                    <h6>Students in this Class</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Student ID</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                if (data.students.length > 0) {
+                    data.students.forEach(student => {
+                        html += `
+                            <tr>
+                                <td>${student.name}</td>
+                                <td><code>${student.student_id}</code></td>
+                                <td>
+                                    <span class="badge ${student.is_active ? 'bg-success' : 'bg-danger'}">
+                                        ${student.is_active ? 'Active' : 'Inactive'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewStudentDetails('${student.id}')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No students in this class</td>
+                        </tr>
+                    `;
+                }
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                document.getElementById('classDetailsContent').innerHTML = html;
+            } else {
+                document.getElementById('classDetailsContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading class details: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('classDetailsContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error loading class details
+                </div>
+            `;
+        });
+}
+
+// View student details
+function viewStudentDetails(studentId) {
+    const modal = new bootstrap.Modal(document.getElementById('studentDetailsModal'));
+    modal.show();
+    
+    fetch(`{% url 'core:get_student_details' %}?student_id=${studentId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const student = data.student;
+                const html = `
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">${student.name}</h6>
+                                    <p class="card-text">
+                                        <strong>Student ID:</strong> <code>${student.student_id}</code><br>
+                                        <strong>Current Class:</strong> ${student.current_class_name}<br>
+                                        <strong>Date Admitted:</strong> ${student.date_admitted}<br>
+                                        <strong>Status:</strong> 
+                                        <span class="badge ${student.is_active ? 'bg-success' : 'bg-danger'}">
+                                            ${student.is_active ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('studentDetailsContent').innerHTML = html;
+            } else {
+                document.getElementById('studentDetailsContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading student details: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('studentDetailsContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error loading student details
+                </div>
+            `;
+        });
+}
+
+// Deactivate class
+function deactivateClass(classId) {
+    if (confirm('Are you sure you want to deactivate this class? Students in this class will not be able to take exams.')) {
+        fetch(`{% url 'core:toggle_class_status' 0 %}`.replace('0', classId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({action: 'deactivate'})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                showAlert(data.error || 'Error deactivating class', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error deactivating class', 'danger');
+        });
+    }
+}
+
+// Activate class
+function activateClass(classId) {
+    if (confirm('Are you sure you want to activate this class?')) {
+        fetch(`{% url 'core:toggle_class_status' 0 %}`.replace('0', classId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({action: 'activate'})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                showAlert(data.error || 'Error activating class', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error activating class', 'danger');
+        });
+    }
+}
+</script>
+{% endblock %}

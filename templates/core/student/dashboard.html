@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ assessment_type }} Dashboard - {{ config.school_name }}{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg navbar-light">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+            <i class="fas fa-graduation-cap me-2"></i>{{ config.school_name }}
+        </a>
+        <div class="navbar-nav ms-auto">
+            <span class="navbar-text me-3">
+                <i class="fas fa-user me-1"></i>
+                {{ student.name }}
+            </span>
+            <a href="{% url 'core:student_logout' %}" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-sign-out-alt me-1"></i>
+                Logout
+            </a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            <!-- Header -->
+            <div class="text-center mb-4">
+                <h2 class="text-primary mb-2">
+                    {% if exam %}
+                        <i class="fas fa-file-alt me-2"></i>
+                        Examination Dashboard
+                    {% elif test %}
+                        <i class="fas fa-clipboard-check me-2"></i>
+                        Test Dashboard
+                    {% else %}
+                        <i class="fas fa-question me-2"></i>
+                        Quiz Dashboard
+                    {% endif %}
+                </h2>
+                <p class="text-muted">Review your details before starting the assessment</p>
+            </div>
+
+            <!-- Student Information Card -->
+            <div class="card mb-4">
+                <div class="card-header text-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-graduate me-2"></i>
+                        Student Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center mb-3 mb-md-0">
+                            {% if student.profile_picture %}
+                                <img src="{{ student.profile_picture.url }}" 
+                                     alt="{{ student.name }}" 
+                                     class="rounded-circle img-fluid"
+                                     style="width: 120px; height: 120px; object-fit: cover; border: 4px solid var(--primary-purple);">
+                            {% else %}
+                                <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                                     style="width: 120px; height: 120px; background: linear-gradient(135deg, var(--primary-purple), var(--secondary-purple)); color: white; font-size: 2.5rem;">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row">
+                                <div class="col-sm-6 mb-3">
+                                    <label class="form-label fw-semibold text-muted">Student Name:</label>
+                                    <p class="mb-0 h5 text-primary">{{ student.name }}</p>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <label class="form-label fw-semibold text-muted">Candidate Number:</label>
+                                    <p class="mb-0 h5 text-dark">{{ student.student_id }}</p>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <label class="form-label fw-semibold text-muted">Current Class:</label>
+                                    <p class="mb-0 h5 text-dark">{{ student.current_class.name }}</p>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <label class="form-label fw-semibold text-muted">School:</label>
+                                    <p class="mb-0 h5 text-dark">{{ config.school_name }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assessment Information Card -->
+            <div class="card mb-4">
+                <div class="card-header text-center">
+                    <h5 class="mb-0">
+                        {% if exam %}
+                            <i class="fas fa-file-alt me-2"></i>
+                            Examination Details
+                        {% elif test %}
+                            <i class="fas fa-clipboard-check me-2"></i>
+                            Test Details
+                        {% else %}
+                            <i class="fas fa-question me-2"></i>
+                            Quiz Details
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-muted">
+                                {% if exam %}Exam Name:{% elif test %}Test Name:{% else %}Quiz Name:{% endif %}
+                            </label>
+                            <p class="mb-0 h5 text-primary">
+                                {% if exam %}{{ exam.name }}{% elif test %}{{ test.name }}{% else %}{{ quiz.name }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-muted">Subject:</label>
+                            <p class="mb-0 h5 text-dark">
+                                {% if exam %}{{ exam.subject.name }}{% elif test %}{{ test.subject.name }}{% else %}{{ quiz.subject.name }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-muted">Class Level:</label>
+                            <p class="mb-0 h5 text-dark">
+                                {% if exam %}{{ exam.class_level.name }}{% elif test %}{{ test.class_level.name }}{% else %}{{ quiz.class_level.name }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-muted">Academic Year:</label>
+                            <p class="mb-0 h5 text-dark">
+                                {% if exam %}{{ exam.year }}{% elif test %}{{ test.year }}{% else %}{{ quiz.year }}{% endif %}
+                            </p>
+                        </div>
+                        {% if exam %}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-muted">Exam Type:</label>
+                            <p class="mb-0 h5 text-dark">{{ exam.get_exam_type_display }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assessment Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100" style="background: linear-gradient(135deg, #17a2b8, #20c997);">
+                        <div class="card-body text-white">
+                            <i class="fas fa-clock mb-2" style="font-size: 2.5rem;"></i>
+                            <h3 class="mb-1">
+                                {% if exam %}{{ exam.duration_minutes }}{% elif test %}{{ test.duration_minutes }}{% else %}{{ quiz.duration_minutes }}{% endif %}
+                            </h3>
+                            <p class="mb-0">Minutes</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100" style="background: linear-gradient(135deg, #ffc107, #fd7e14);">
+                        <div class="card-body text-white">
+                            <i class="fas fa-question-circle mb-2" style="font-size: 2.5rem;"></i>
+                            <h3 class="mb-1">
+                                {% if exam %}{{ exam.total_questions_needed }}{% elif test %}{{ test.total_questions_needed }}{% else %}{{ quiz.total_questions_needed }}{% endif %}
+                            </h3>
+                            <p class="mb-0">Questions</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100" style="background: linear-gradient(135deg, var(--primary-purple), var(--secondary-purple));">
+                        <div class="card-body text-white">
+                            <i class="fas fa-trophy mb-2" style="font-size: 2.5rem;"></i>
+                            <h3 class="mb-1">
+                                {% if exam %}{{ exam.grading_base }}{% elif test %}{{ test.grading_base }}{% else %}{{ quiz.grading_base }}{% endif %}
+                            </h3>
+                            <p class="mb-0">Total Marks</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list-ol me-2"></i>
+                        Instructions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">General Instructions:</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Read each question carefully before answering
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Select only one answer per question
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    You can navigate between questions freely
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Mark questions for review if unsure
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-danger mb-3">Important Warnings:</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                    Do not refresh or close the browser
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                    Submit before time runs out
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                    Ensure stable internet connection
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                    You cannot retake this assessment
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center">
+                <div class="d-grid gap-2 d-md-block">
+                    {% if exam %}
+                        <button type="button" class="btn btn-success btn-lg px-5 me-md-3" id="startBtn" onclick="startAssessment('{% url 'core:start_exam' exam.id %}')">
+                            <i class="fas fa-play me-2"></i>
+                            Start Examination
+                        </button>
+                    {% elif test %}
+                        <button type="button" class="btn btn-success btn-lg px-5 me-md-3" id="startBtn" onclick="startAssessment('{% url 'core:start_test' test.id %}')">
+                            <i class="fas fa-play me-2"></i>
+                            Start Test
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-success btn-lg px-5 me-md-3" id="startBtn" onclick="startAssessment('{% url 'core:start_quiz' quiz.id %}')">
+                            <i class="fas fa-play me-2"></i>
+                            Start Quiz
+                        </button>
+                    {% endif %}
+                    
+                    <a href="{% url 'core:student_logout' %}" class="btn btn-outline-danger btn-lg px-5">
+                        <i class="fas fa-sign-out-alt me-2"></i>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Start
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Are you ready to start the {{ assessment_type|lower }}?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Important:</strong> Once you start, the timer will begin and you cannot pause or restart the assessment.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-success" id="confirmStartBtn">
+                    <i class="fas fa-play me-2"></i>
+                    Yes, Start Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container-fluid {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+    
+    .card {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: none;
+    }
+    
+    .card-header {
+        background: linear-gradient(135deg, var(--primary-purple), var(--secondary-purple));
+        color: white;
+        border: none;
+    }
+    
+    .form-label {
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .h5 {
+        font-weight: 600;
+    }
+    
+    .btn-lg {
+        padding: 0.75rem 2rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+    
+    @media (max-width: 768px) {
+        .d-grid.gap-2.d-md-block .btn {
+            margin-bottom: 0.5rem;
+        }
+        
+        .d-grid.gap-2.d-md-block .btn:last-child {
+            margin-bottom: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let startUrl = '';
+    
+    function startAssessment(url) {
+        startUrl = url;
+        const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+        modal.show();
+    }
+    
+    document.getElementById('confirmStartBtn').addEventListener('click', function() {
+        const hideLoading = showLoading(this);
+        
+        // Redirect to start assessment
+        window.location.href = startUrl;
+    });
+    
+    // Prevent accidental page refresh
+    window.addEventListener('beforeunload', function(e) {
+        e.preventDefault();
+        e.returnValue = '';
+    });
+    
+    // Auto-focus on start button
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('startBtn').focus();
+    });
+</script>
+{% endblock %}

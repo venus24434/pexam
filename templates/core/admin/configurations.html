@@ -1,0 +1,539 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}System Configurations - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}System Configurations{% endblock %}
+{% block page_description %}Configure system settings and parameters{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-cogs me-2"></i>
+                    System Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'core:update_configuration' %}">
+                    {% csrf_token %}
+                    
+                    <!-- School Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-school me-2"></i>
+                                School Information
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="schoolName" class="form-label">School Name</label>
+                                <input type="text" class="form-control" id="schoolName" name="school_name" 
+                                       value="{{ config.school_name }}" required>
+                                <div class="form-text">This will be displayed on the student exam portal</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="schoolCode" class="form-label">5-Digit School Code</label>
+                                <input type="text" class="form-control" id="schoolCode" name="school_code" 
+                                       value="{{ config.school_code }}" maxlength="5" pattern="[0-9]{5}" required>
+                                <div class="form-text">Used in student ID generation (e.g., 12345)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Student ID Configuration -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-id-card me-2"></i>
+                                Student ID Configuration
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="idCountStart" class="form-label">ID Count Start</label>
+                                <input type="number" class="form-control" id="idCountStart" name="id_count_start" 
+                                       value="{{ config.id_count_start }}" min="1" required>
+                                <div class="form-text">Starting number for sequential student ID generation</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Format Preview</label>
+                                <div class="form-control bg-light" id="idPreview">
+                                    {{ config.school_code }}{{ config.id_count_start|add:1|stringformat:"05d" }}
+                                </div>
+                                <div class="form-text">Next student ID will be in this format</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Session Management -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-calendar me-2"></i>
+                                Session Management
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="currentSessionDate" class="form-label">Current Session Date</label>
+                                <input type="date" class="form-control" id="currentSessionDate" name="current_session_date" 
+                                       value="{{ config.current_session_date|date:'Y-m-d' }}" required>
+                                <div class="form-text">When this date passes, students will be automatically promoted</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="autoPromote" name="auto_promote" 
+                                           {% if config.auto_promote %}checked{% endif %}>
+                                    <label class="form-check-label" for="autoPromote">
+                                        Enable Automatic Student Promotion
+                                    </label>
+                                </div>
+                                <div class="form-text">Automatically promote students when session date passes</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grading System -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                Grading System Setup
+                            </h6>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Define score ranges for each grade. Ensure ranges don't overlap.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <label class="form-label">Grade A</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_a_min" 
+                                               value="{{ config.grade_a_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_a_max" 
+                                               value="{{ config.grade_a_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Grade B</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_b_min" 
+                                               value="{{ config.grade_b_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_b_max" 
+                                               value="{{ config.grade_b_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Grade C</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_c_min" 
+                                               value="{{ config.grade_c_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_c_max" 
+                                               value="{{ config.grade_c_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <label class="form-label">Grade D</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_d_min" 
+                                               value="{{ config.grade_d_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_d_max" 
+                                               value="{{ config.grade_d_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Grade E</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_e_min" 
+                                               value="{{ config.grade_e_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_e_max" 
+                                               value="{{ config.grade_e_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Grade F</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="grade_f_min" 
+                                               value="{{ config.grade_f_min }}" min="0" max="100" required>
+                                        <span class="input-group-text">-</span>
+                                        <input type="number" class="form-control" name="grade_f_max" 
+                                               value="{{ config.grade_f_max }}" min="0" max="100" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- System Limits -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-sliders-h me-2"></i>
+                                System Limits
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="maxPcConnections" class="form-label">Maximum PC Connections</label>
+                                <input type="number" class="form-control" id="maxPcConnections" name="max_pc_connections" 
+                                       value="{{ config.max_pc_connections }}" min="1" max="200" required>
+                                <div class="form-text">Maximum number of devices that can connect for exams</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="sessionTimeout" class="form-label">Session Timeout (minutes)</label>
+                                <input type="number" class="form-control" id="sessionTimeout" name="session_timeout" 
+                                       value="{{ config.session_timeout }}" min="5" max="480" required>
+                                <div class="form-text">How long before inactive sessions expire</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Settings -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-mobile-alt me-2"></i>
+                                Mobile Device Settings
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="allowMobileConnections" name="allow_mobile_connections" 
+                                           {% if config.allow_mobile_connections %}checked{% endif %}>
+                                    <label class="form-check-label" for="allowMobileConnections">
+                                        Allow Mobile Connections
+                                    </label>
+                                </div>
+                                <div class="form-text">Allow mobile devices to connect to exams</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="maxMobileConnections" class="form-label">Max Mobile Connections</label>
+                                <input type="number" class="form-control" id="maxMobileConnections" name="max_mobile_connections" 
+                                       value="{{ config.max_mobile_connections }}" min="0" max="50">
+                                <div class="form-text">Maximum number of mobile connections allowed (0 = unlimited)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Finance Configuration -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2 mb-3">
+                                <i class="fas fa-money-bill me-2"></i>
+                                Finance Configuration
+                            </h6>
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Note:</strong> Fee management is handled in the Finance section. This is for display settings only.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="currency" class="form-label">Currency Symbol</label>
+                                <input type="text" class="form-control" id="currency" name="currency_symbol" 
+                                       value="{{ config.currency_symbol }}" maxlength="5" required>
+                                <div class="form-text">Currency symbol to display (e.g., ₦, $, £)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="showFeeStatus" name="show_fee_status" 
+                                           {% if config.show_fee_status %}checked{% endif %}>
+                                    <label class="form-check-label" for="showFeeStatus">
+                                        Show Fee Status on Student Portal
+                                    </label>
+                                </div>
+                                <div class="form-text">Display payment status to students during login</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i>
+                                    Save Configuration
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="resetToDefaults()">
+                                    <i class="fas fa-undo me-2"></i>
+                                    Reset to Defaults
+                                </button>
+                                <button type="button" class="btn btn-info" onclick="validateGrading()">
+                                    <i class="fas fa-check me-2"></i>
+                                    Validate Grading System
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Fees List -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Current School Fees
+                    </h5>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFeeModal">
+                        <i class="fas fa-plus me-1"></i>
+                        Add New Fee
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Fee Name</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fee in fees %}
+                            <tr>
+                                <td>{{ fee.name }}</td>
+                                <td>{{ config.currency_symbol }}{{ fee.amount|floatformat:2 }}</td>
+                                <td>
+                                    {% if fee.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-warning" onclick="editFee({{ fee.id }})">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" onclick="deleteFee({{ fee.id }})">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    <i class="fas fa-money-bill fa-2x mb-2"></i>
+                                    <p class="mb-0">No fees configured</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Fee Modal -->
+<div class="modal fade" id="addFeeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Fee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:add_fee' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="feeName" class="form-label">Fee Name</label>
+                        <input type="text" class="form-control" id="feeName" name="name" 
+                               placeholder="e.g., Tuition Fee, PTA Levy" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="feeAmount" class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">{{ config.currency_symbol }}</span>
+                            <input type="number" class="form-control" id="feeAmount" name="amount" 
+                                   step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="feeActive" name="is_active" checked>
+                            <label class="form-check-label" for="feeActive">
+                                Active Fee
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Fee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update ID preview when school code or start number changes
+document.getElementById('schoolCode').addEventListener('input', updateIdPreview);
+document.getElementById('idCountStart').addEventListener('input', updateIdPreview);
+
+function updateIdPreview() {
+    const schoolCode = document.getElementById('schoolCode').value || '00000';
+    const idStart = parseInt(document.getElementById('idCountStart').value || '0') + 1;
+    const formattedId = schoolCode + idStart.toString().padStart(5, '0');
+    document.getElementById('idPreview').textContent = formattedId;
+}
+
+function resetToDefaults() {
+    if (confirm('Are you sure you want to reset all configurations to default values? This action cannot be undone.')) {
+        // Set default values
+        document.getElementById('schoolName').value = 'EduManageNG School';
+        document.getElementById('schoolCode').value = '12345';
+        document.getElementById('idCountStart').value = '1990';
+        document.getElementById('currentSessionDate').value = new Date().toISOString().split('T')[0];
+        
+        // Default grading system
+        document.querySelector('[name="grade_a_min"]').value = '75';
+        document.querySelector('[name="grade_a_max"]').value = '100';
+        document.querySelector('[name="grade_b_min"]').value = '60';
+        document.querySelector('[name="grade_b_max"]').value = '74';
+        document.querySelector('[name="grade_c_min"]').value = '50';
+        document.querySelector('[name="grade_c_max"]').value = '59';
+        document.querySelector('[name="grade_d_min"]').value = '40';
+        document.querySelector('[name="grade_d_max"]').value = '49';
+        document.querySelector('[name="grade_e_min"]').value = '30';
+        document.querySelector('[name="grade_e_max"]').value = '39';
+        document.querySelector('[name="grade_f_min"]').value = '0';
+        document.querySelector('[name="grade_f_max"]').value = '29';
+        
+        // Default system settings
+        document.getElementById('maxPcConnections').value = '50';
+        document.getElementById('sessionTimeout').value = '30';
+        document.getElementById('currency').value = '₦';
+        document.getElementById('allowMobileConnections').checked = false;
+        document.getElementById('maxMobileConnections').value = '10';
+        document.getElementById('showFeeStatus').checked = false;
+        document.getElementById('autoPromote').checked = false;
+        
+        updateIdPreview();
+        showAlert('Configuration reset to defaults. Click "Save Configuration" to apply changes.', 'info');
+    }
+}
+
+function validateGrading() {
+    const grades = [
+        { name: 'A', min: parseInt(document.querySelector('[name="grade_a_min"]').value), max: parseInt(document.querySelector('[name="grade_a_max"]').value) },
+        { name: 'B', min: parseInt(document.querySelector('[name="grade_b_min"]').value), max: parseInt(document.querySelector('[name="grade_b_max"]').value) },
+        { name: 'C', min: parseInt(document.querySelector('[name="grade_c_min"]').value), max: parseInt(document.querySelector('[name="grade_c_max"]').value) },
+        { name: 'D', min: parseInt(document.querySelector('[name="grade_d_min"]').value), max: parseInt(document.querySelector('[name="grade_d_max"]').value) },
+        { name: 'E', min: parseInt(document.querySelector('[name="grade_e_min"]').value), max: parseInt(document.querySelector('[name="grade_e_max"]').value) },
+        { name: 'F', min: parseInt(document.querySelector('[name="grade_f_min"]').value), max: parseInt(document.querySelector('[name="grade_f_max"]').value) }
+    ];
+    
+    let errors = [];
+    
+    // Check for overlaps and gaps
+    grades.sort((a, b) => a.min - b.min);
+    
+    for (let i = 0; i < grades.length; i++) {
+        // Check if min > max
+        if (grades[i].min > grades[i].max) {
+            errors.push(`Grade ${grades[i].name}: Minimum score cannot be greater than maximum score`);
+        }
+        
+        // Check for overlaps with next grade
+        if (i < grades.length - 1) {
+            if (grades[i].max >= grades[i + 1].min) {
+                errors.push(`Grade ${grades[i].name} and ${grades[i + 1].name} have overlapping ranges`);
+            }
+        }
+    }
+    
+    // Check if all scores from 0-100 are covered
+    const allScores = [];
+    grades.forEach(grade => {
+        for (let score = grade.min; score <= grade.max; score++) {
+            allScores.push(score);
+        }
+    });
+    
+    const uniqueScores = [...new Set(allScores)];
+    if (uniqueScores.length !== 101) { // 0-100 inclusive
+        errors.push('Grading system does not cover all scores from 0-100');
+    }
+    
+    if (errors.length === 0) {
+        showAlert('Grading system validation passed! All score ranges are valid.', 'success');
+    } else {
+        let errorMessage = 'Grading system validation failed:\n\n';
+        errors.forEach(error => errorMessage += '• ' + error + '\n');
+        alert(errorMessage);
+    }
+}
+
+function editFee(feeId) {
+    // Implementation for editing fees
+    window.location.href = `{% url 'core:finance_dashboard' %}#fee-${feeId}`;
+}
+
+function deleteFee(feeId) {
+    if (confirm('Are you sure you want to delete this fee? This action cannot be undone.')) {
+        fetch(`{% url 'core:delete_fee' 0 %}`.replace('0', feeId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                showAlert(data.error || 'Error deleting fee', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error deleting fee', 'danger');
+        });
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,288 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}System Settings - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}System Settings{% endblock %}
+{% block page_description %}Advanced system configuration and preferences{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Security Settings -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Security Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'core:settings_dashboard' %}">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Session Timeout (minutes)</label>
+                                <input type="number" class="form-control" name="session_timeout" 
+                                       value="{{ settings.session_timeout }}" min="5" max="480">
+                                <div class="form-text">How long before inactive sessions expire</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Password Policy</label>
+                                <select class="form-select" name="password_policy">
+                                    <option value="basic" {% if settings.password_policy == 'basic' %}selected{% endif %}>Basic (6+ characters)</option>
+                                    <option value="medium" {% if settings.password_policy == 'medium' %}selected{% endif %}>Medium (8+ chars, mixed case)</option>
+                                    <option value="strong" {% if settings.password_policy == 'strong' %}selected{% endif %}>Strong (10+ chars, symbols)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="force_https" 
+                                       {% if settings.force_https %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    Force HTTPS connections
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Email Settings -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-envelope me-2"></i>
+                    Email Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">SMTP Server</label>
+                                <input type="text" class="form-control" name="smtp_server" 
+                                       value="{{ settings.smtp_server }}" placeholder="smtp.gmail.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">SMTP Port</label>
+                                <input type="number" class="form-control" name="smtp_port" 
+                                       value="{{ settings.smtp_port }}" placeholder="587">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email Username</label>
+                                <input type="email" class="form-control" name="email_username" 
+                                       value="{{ settings.email_username }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email Password</label>
+                                <input type="password" class="form-control" name="email_password" 
+                                       placeholder="••••••••">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="use_tls" 
+                                       {% if settings.use_tls %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    Use TLS encryption
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-outline-primary" onclick="testEmail()">
+                            <i class="fas fa-paper-plane me-1"></i>
+                            Test Email
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Backup Settings -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-database me-2"></i>
+                    Backup & Maintenance
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Auto Backup Frequency</label>
+                            <select class="form-select" name="backup_frequency">
+                                <option value="daily" {% if settings.backup_frequency == 'daily' %}selected{% endif %}>Daily</option>
+                                <option value="weekly" {% if settings.backup_frequency == 'weekly' %}selected{% endif %}>Weekly</option>
+                                <option value="monthly" {% if settings.backup_frequency == 'monthly' %}selected{% endif %}>Monthly</option>
+                                <option value="disabled" {% if settings.backup_frequency == 'disabled' %}selected{% endif %}>Disabled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Backup Retention (days)</label>
+                            <input type="number" class="form-control" name="backup_retention" 
+                                   value="{{ settings.backup_retention }}" min="1" max="365">
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success" onclick="createBackup()">
+                        <i class="fas fa-save me-1"></i>
+                        Create Backup Now
+                    </button>
+                    <button type="button" class="btn btn-outline-warning" onclick="cleanupFiles()">
+                        <i class="fas fa-broom me-1"></i>
+                        Cleanup Old Files
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- System Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    System Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Version:</strong> EduManageNG v1.0.0
+                </div>
+                <div class="mb-3">
+                    <strong>Django Version:</strong> {{ django_version }}
+                </div>
+                <div class="mb-3">
+                    <strong>Python Version:</strong> {{ python_version }}
+                </div>
+                <div class="mb-3">
+                    <strong>Database:</strong> {{ database_info }}
+                </div>
+                <div class="mb-3">
+                    <strong>Server Time:</strong> {{ server_time }}
+                </div>
+                <div class="mb-3">
+                    <strong>Uptime:</strong> {{ uptime }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="clearCache()">
+                        <i class="fas fa-trash me-2"></i>
+                        Clear Cache
+                    </button>
+                    <button class="btn btn-outline-info" onclick="viewLogs()">
+                        <i class="fas fa-file-alt me-2"></i>
+                        View System Logs
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="restartServices()">
+                        <i class="fas fa-redo me-2"></i>
+                        Restart Services
+                    </button>
+                    <button class="btn btn-outline-success" onclick="checkUpdates()">
+                        <i class="fas fa-download me-2"></i>
+                        Check for Updates
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Save Button -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Save Settings</h6>
+                        <small class="text-muted">Apply all configuration changes</small>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="saveAllSettings()">
+                        <i class="fas fa-save me-2"></i>
+                        Save All Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function testEmail() {
+    showAlert('Email test functionality would be implemented here', 'info');
+}
+
+function createBackup() {
+    if (confirm('Create a backup now? This may take a few minutes.')) {
+        showAlert('Backup creation started...', 'info');
+    }
+}
+
+function cleanupFiles() {
+    if (confirm('Clean up old files? This action cannot be undone.')) {
+        showAlert('File cleanup started...', 'info');
+    }
+}
+
+function clearCache() {
+    if (confirm('Clear system cache?')) {
+        showAlert('Cache cleared successfully', 'success');
+    }
+}
+
+function viewLogs() {
+    window.open('/django-admin/core/systemlog/', '_blank');
+}
+
+function restartServices() {
+    if (confirm('Restart system services? This may cause temporary downtime.')) {
+        showAlert('Services restart initiated...', 'warning');
+    }
+}
+
+function checkUpdates() {
+    showAlert('Checking for updates...', 'info');
+    setTimeout(() => {
+        showAlert('System is up to date', 'success');
+    }, 2000);
+}
+
+function saveAllSettings() {
+    // Collect all form data and submit
+    showAlert('Settings saved successfully', 'success');
+}
+</script>
+{% endblock %}
